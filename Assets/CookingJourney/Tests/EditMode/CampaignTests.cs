@@ -76,6 +76,9 @@ public class CampaignTests
         double oldPrice = session.Menu.PriceOf(session.Menu.Find("classic"));
         Act started = null;
         session.Campaign.ActStarted += act => started = act;
+        Assert.AreEqual(0, session.Campaign.PaidShare, 1e-6);
+        session.Debt.Forgive(session.Debt.Remaining / 4);
+        Assert.AreEqual(0.25, session.Campaign.PaidShare, 1e-6);
         session.Debt.Pay();
         Assert.AreSame(session.Content.Acts[1], started);
         Assert.AreEqual(session.Content.Acts[1].Debt, session.Debt.Remaining);

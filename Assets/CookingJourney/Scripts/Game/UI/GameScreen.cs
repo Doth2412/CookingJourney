@@ -8,6 +8,9 @@ namespace CookingJourney.Game
     {
         private const string HiddenClass = "hidden";
 
+        /// <summary>Added a moment later, so that the window can grow into place.</summary>
+        private const string OpenClass = "open";
+
         protected VisualElement Root { get; }
         public bool IsOpen => !Root.ClassListContains(HiddenClass);
         public event Action Toggled;
@@ -33,6 +36,8 @@ namespace CookingJourney.Game
         private void SetOpen(bool isOpen)
         {
             Root.EnableInClassList(HiddenClass, !isOpen);
+            Root.RemoveFromClassList(OpenClass);
+            if (isOpen) Root.schedule.Execute(() => Root.AddToClassList(OpenClass)).StartingIn(20);
             Toggled?.Invoke();
         }
     }

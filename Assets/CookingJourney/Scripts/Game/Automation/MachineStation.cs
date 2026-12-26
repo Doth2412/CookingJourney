@@ -8,12 +8,14 @@ namespace CookingJourney.Game
     public sealed class MachineStation : Interactable
     {
         private const float SmokePerSecond = 12;
+        private const float HumVolume = 0.25f;
 
         [SerializeField] private string machineId;
         [SerializeField] private Transform model;
         [SerializeField] private Transform outlet;
         [SerializeField] private ParticleSystem smoke;
         [SerializeField] private Spinner spinner;
+        [SerializeField] private AudioSource hum;
 
         private bool wasJammed;
 
@@ -45,6 +47,13 @@ namespace CookingJourney.Game
             Services.Juice.Shake(0.2f);
         }
 
+        private void Hum(bool isWorking)
+        {
+            hum.volume = Mathf.MoveTowards(hum.volume, isWorking ? HumVolume : 0, Time.deltaTime);
+            if (isWorking && !hum.isPlaying) hum.Play();
+            else if (hum.volume <= 0 && hum.isPlaying) hum.Stop();
+        }
+
         private void Update()
         {
             if (Services == null) return;
@@ -56,6 +65,7 @@ namespace CookingJourney.Game
             smoke.SetRate(isJammed ? SmokePerSecond : 0);
             bool isWorking = machine != null && !machine.IsIdle && !isJammed && Session.Day.Machines.HasPower;
             spinner.enabled = isWorking;
+            Hum(isWorking);
             float wobble = isWorking ? Mathf.Sin(Time.time * 22) * 0.03f : 0;
             model.localScale = new Vector3(1 - wobble, 1 + wobble, 1 - wobble);
             model.localRotation = Quaternion.Euler(0, 0, isJammed ? 9 : 0);

@@ -57,14 +57,17 @@ namespace CookingJourney.Editor
             BuildFirstShopProps();
             expansion.Build();
 
+            KitchenAudio sounds = BuildAudio();
             Juice juice = null;
             (PlayerController player, PlayerInteractor interactor, PlayerHand hand, Camera camera) = BuildPlayer(ref juice);
+            player.gameObject.AddComponent<Footsteps>().Set("kitchenAudio", sounds);
             CustomerLine customers = BuildCustomers();
-            BuildRoot(computer, juice, player, interactor, hand, BuildLighting(sun, camera), camera, customers);
+            BuildMurmur(customers);
+            BuildRoot(computer, sounds, juice, player, interactor, hand, BuildLighting(sun, camera), camera, customers);
         }
 
-        private void BuildRoot(ManagementComputer computer, Juice juice, PlayerController player, PlayerInteractor interactor,
-            PlayerHand hand, StageLighting lighting, Camera camera, CustomerLine customers)
+        private void BuildRoot(ManagementComputer computer, KitchenAudio sounds, Juice juice, PlayerController player,
+            PlayerInteractor interactor, PlayerHand hand, StageLighting lighting, Camera camera, CustomerLine customers)
         {
             var root = new GameObject("Game");
             var document = root.AddComponent<UIDocument>();
@@ -90,8 +93,9 @@ namespace CookingJourney.Editor
                 .Set("droneModel", KitchenAssets.Model("drone"));
             root.AddComponent<GameRoot>()
                 .Set("foodLook", kit.Assets.FoodLook)
-                .Set("kitchenAudio", BuildAudio())
-                .Set("music", new GameObject("Music").AddComponent<MusicPlayer>())
+                .Set("icons", kit.Assets.Icons)
+                .Set("kitchenAudio", sounds)
+                .Set("music", BuildMusic())
                 .Set("juice", juice)
                 .Set("player", player)
                 .Set("interactor", interactor)
@@ -101,8 +105,46 @@ namespace CookingJourney.Editor
                 .Set("deliveries", deliveries)
                 .Set("layout", layout)
                 .Set("codeBoard", expansion.CodeBoard)
+                .Set("titleView", BuildTitleView(camera))
                 .Set("computer", computer)
                 .Set("document", document);
+        }
+
+        /// <summary>The restaurant is seen from the customers' side. It stays right of the title, so each shot looks past its middle.</summary>
+        private static TitleView BuildTitleView(Camera playerCamera)
+        {
+            var root = new GameObject("Title view");
+            Camera camera = AddCamera(root);
+            camera.fieldOfView = 55;
+            camera.enabled = false;
+            var shots = new (Vector3 from, Vector3 lookAt)[]
+            {
+                (new Vector3(-0.6f, 1.75f, 5.2f), new Vector3(1.1f, 1.25f, 0)),
+                (new Vector3(-1.5f, 2.6f, 10.5f), new Vector3(2.4f, 1.3f, 1)),
+                (new Vector3(-3, 4.8f, 17), new Vector3(4, 1.6f, 1)),
+                (new Vector3(-3.5f, 5.5f, 20), new Vector3(5, 2.6f, 1))
+            };
+            return root.AddComponent<TitleView>()
+                .Set("titleCamera", camera)
+                .Set("playerCamera", playerCamera)
+                .Set("heldThings", playerCamera.transform.Find("Held things").gameObject)
+                .SetArray("shots", shots, (element, shot) =>
+                {
+                    element.FindPropertyRelative("from").vector3Value = shot.from;
+                    element.FindPropertyRelative("lookAt").vector3Value = shot.lookAt;
+                });
+        }
+
+        private static Camera AddCamera(GameObject owner)
+        {
+            var camera = owner.AddComponent<Camera>();
+            camera.nearClipPlane = 0.05f;
+            camera.farClipPlane = 450;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            UniversalAdditionalCameraData rendering = camera.GetUniversalAdditionalCameraData();
+            rendering.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            rendering.renderPostProcessing = true;
+            return camera;
         }
 
         private static Light BuildSun()
@@ -142,7 +184,7 @@ namespace CookingJourney.Editor
             {
                 ("#8ED1F0", "#FFF0D6", 0.95f, "#C4C8D2", "#C2B6AC", "#A89286"),
                 ("#A9DDF2", "#FFE9C8", 0.95f, "#C8C4C6", "#C2B4A8", "#A88C80"),
-                ("#9DB8EA", "#F6F4FF", 0.85f, "#BCC2D4", "#B2B6C8", "#9696AC"),
+                ("#9DB8EA", "#F6F4FF", 0.62f, "#A4A9BC", "#A2A6B8", "#8A8AA0"),
                 ("#0D0B24", "#EAE4FF", 0.9f, "#B4ACDA", "#A9A2CC", "#8078B0")
             };
             return new GameObject("Lighting").AddComponent<StageLighting>()
@@ -184,7 +226,7 @@ namespace CookingJourney.Editor
             Transform machine = SceneKit.Point(null, "Drink machine", position);
             SceneKit.Model("drink_machine", machine, position);
             SceneKit.Solid(machine, "Body", position + new Vector3(0, 0.38f, -0.16f), new Vector3(0.62f, 0.76f, 0.32f));
-            CookingSlot slot = kit.Slot(machine, "Tap", new Vector3(0, 0.045f, 0.13f), new Vector3(0.45f, 0.4f, 0.3f), true, "soda");
+            CookingSlot slot = kit.Slot(machine, "Tap", new Vector3(0, 0.045f, 0.13f), new Vector3(0.45f, 0.4f, 0.3f), "Pour", true, "soda");
             machine.gameObject.AddComponent<CookingStation>().SetArray("slots", new[] { slot });
             kit.Show(machine.gameObject, recipe: "soda");
         }
@@ -241,13 +283,7 @@ namespace CookingJourney.Editor
             Transform head = SceneKit.Point(body.transform, "Head", body.transform.position + Vector3.up * 1.62f);
             var eye = new GameObject("Eye") { tag = "MainCamera" };
             eye.transform.SetParent(head, false);
-            var camera = eye.AddComponent<Camera>();
-            camera.nearClipPlane = 0.05f;
-            camera.farClipPlane = 450;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            UniversalAdditionalCameraData rendering = camera.GetUniversalAdditionalCameraData();
-            rendering.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-            rendering.renderPostProcessing = true;
+            Camera camera = AddCamera(eye);
             eye.AddComponent<AudioListener>();
 
             Transform holder = SceneKit.Point(eye.transform, "Held things", eye.transform.position + new Vector3(0.28f, -0.27f, 0.55f));
@@ -350,14 +386,43 @@ namespace CookingJourney.Editor
         private KitchenAudio BuildAudio()
         {
             var root = new GameObject("Audio");
-            AudioSource[] voices = Enumerable.Range(0, 12).Select(i =>
+            AudioSource[] voices = Enumerable.Range(0, 20).Select(i =>
             {
                 var voice = SceneKit.Point(root.transform, $"Voice {i + 1}", Vector3.zero).gameObject.AddComponent<AudioSource>();
                 voice.playOnAwake = false;
                 voice.spatialBlend = 0.6f;
+                voice.minDistance = 2;
                 return voice;
             }).ToArray();
-            return root.AddComponent<KitchenAudio>().SetArray("voices", voices).SetArray("sizzles", kit.Sizzles);
+            return root.AddComponent<KitchenAudio>().Set("bank", kit.Assets.SoundBank).SetArray("voices", voices);
+        }
+
+        private MusicPlayer BuildMusic()
+        {
+            var root = new GameObject("Music");
+            var music = root.AddComponent<MusicPlayer>().Set("bank", kit.Assets.SoundBank);
+            foreach (string layer in new[] { "bed", "drums", "melody", "sparkle" }) music.Set(layer, Loop(root, null));
+            return music;
+        }
+
+        private static void BuildMurmur(CustomerLine customers)
+        {
+            var root = new GameObject("Crowd murmur");
+            AudioSource source = Loop(root, AudioAssets.Effect("Crowd"));
+            source.playOnAwake = true;
+            root.AddComponent<CrowdMurmur>().Set("source", source).Set("customers", customers);
+        }
+
+        /// <summary>A silent loop that is heard from everywhere, and never dropped in favour of a short sound.</summary>
+        private static AudioSource Loop(GameObject owner, AudioClip clip)
+        {
+            var source = owner.AddComponent<AudioSource>();
+            source.clip = clip;
+            source.loop = true;
+            source.playOnAwake = false;
+            source.volume = 0;
+            source.priority = 0;
+            return source;
         }
     }
 }

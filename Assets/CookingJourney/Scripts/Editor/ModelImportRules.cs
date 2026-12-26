@@ -31,12 +31,23 @@ namespace CookingJourney.Editor
 
         private void OnPreprocessTexture()
         {
-            if (!IsOurs) return;
             var importer = (TextureImporter)assetImporter;
+            if (assetPath.StartsWith(KitchenAssets.Root + "/UI/Icons/")) PrepareIcon(importer);
+            if (!IsOurs) return;
             importer.mipmapEnabled = false;
             importer.filterMode = FilterMode.Point;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.alphaIsTransparency = false;
+        }
+
+        /// <summary>Smaller copies keep a picture smooth when it is drawn small.</summary>
+        private static void PrepareIcon(TextureImporter importer)
+        {
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
         }
 
         /// <summary>The sun shines through walls and ceilings, so rooms stay bright without baked light.</summary>

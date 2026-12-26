@@ -11,6 +11,7 @@ namespace CookingJourney.Game
         private const float TextSeconds = 0.1f;
         private const int PopupMilliseconds = 1200;
         private const long SubtitleMilliseconds = 5000;
+        private const long BumpMilliseconds = 150;
         private const string RegularId = "mr-bay";
 
         private readonly GameSession session;
@@ -29,19 +30,24 @@ namespace CookingJourney.Game
         private readonly Label clock;
         private readonly Label objective;
         private readonly Label prompt;
-        private readonly Label tools;
+        private readonly VisualElement debtBar;
+        private readonly VisualElement debtFill;
+        private readonly VisualElement streakBadge;
+        private readonly ToolBar tools;
         private readonly Label fps;
         private readonly Label subtitle;
         private IVisualElementScheduledItem subtitleEnd;
         private float nextTextTime;
+        private int shownStreak;
 
-        public Hud(VisualElement root, GameServices services, CustomerLine line, PlayerInteractor interactor, Camera camera, GameSettings settings)
+        public Hud(VisualElement root, GameServices services, IconSet icons, CustomerLine line, PlayerInteractor interactor,
+            Camera camera, GameSettings settings)
         {
             session = services.Session;
             this.interactor = interactor;
             this.camera = camera;
             this.settings = settings;
-            orders = new OrderDisplay(root, line, services.Food, camera);
+            orders = new OrderDisplay(root, line, icons, camera);
             popups = root.Q("popups");
             crosshair = root.Q("crosshair");
             seasoning = root.Q("seasoning");
@@ -52,16 +58,21 @@ namespace CookingJourney.Game
             clock = root.Q<Label>("clock");
             objective = root.Q<Label>("objective");
             prompt = root.Q<Label>("prompt");
-            tools = root.Q<Label>("tools");
+            debtBar = root.Q("debt-bar");
+            debtFill = root.Q("debt-fill");
+            streakBadge = root.Q("streak-badge");
+            tools = new ToolBar(root.Q("tools"), interactor, icons);
             fps = root.Q<Label>("fps");
             subtitle = root.Q<Label>("subtitle");
             line.Served += OnServed;
+            streakBadge.visible = false;
+            Write(subtitle, "");
         }
 
         public void Refresh()
         {
             frameRate.Tick(Time.unscaledDeltaTime);
-            prompt.text = interactor.Prompt ?? "";
+            Write(prompt, interactor.Prompt ?? "");
             crosshair.EnableInClassList("active", interactor.Prompt != null);
             seasoning.visible = interactor.SeasonProgress > 0;
             seasoningFill.style.width = Length.Percent(interactor.SeasonProgress * 100);
@@ -74,36 +85,52 @@ namespace CookingJourney.Game
         {
             if (Time.unscaledTime < nextTextTime) return;
             nextTextTime = Time.unscaledTime + TextSeconds;
-            money.text = session.Campaign.IsEpilogue ? "" : MoneyFormat.Format(session.Wallet.Balance);
-            debt.text = session.Campaign.IsEpilogue ? "" : $"Nợ {MoneyFormat.Format(session.Debt.Remaining)}";
-            tools.text = DescribeTools();
+            bool hasDebt = !session.Campaign.IsEpilogue;
+            money.parent.visible = hasDebt;
+            debtBar.visible = hasDebt;
+            clock.visible = hasDebt;
+            money.text = MoneyFormat.Format(session.Wallet.Balance);
+            debt.text = $"Nợ {MoneyFormat.Format(session.Debt.Remaining)}";
+            debtFill.style.width = Length.Percent((float)session.Campaign.PaidShare * 100);
+            tools.Refresh(session.Shop.Stats.CanSeason);
             fps.text = settings.IsFrameRateShown ? frameRate.Text : "";
             RefreshDay(session.Day);
         }
 
         public void ShowSubtitle(string text)
         {
-            subtitle.text = text;
+            Write(subtitle, text);
             subtitleEnd?.Pause();
-            subtitleEnd = subtitle.schedule.Execute(() => subtitle.text = "").StartingIn(SubtitleMilliseconds);
+            subtitleEnd = subtitle.schedule.Execute(() => Write(subtitle, "")).StartingIn(SubtitleMilliseconds);
         }
 
-        private string DescribeTools()
+        /// <summary>A label without words also loses its background.</summary>
+        private static void Write(Label label, string text)
         {
-            Tool[] owned = interactor.OwnedTools.ToArray();
-            string list = owned.Length < 2 ? "" : string.Join("  |  ", owned.Select(tool =>
-                tool == interactor.Current ? $"<b>[{(int)tool.Kind + 1}] {tool.Name}</b>" : $"{(int)tool.Kind + 1} {tool.Name}"));
-            if (!session.Shop.Stats.CanSeason) return list;
-            return list == "" ? "Giữ E: Nêm" : $"{list}  |  Giữ E: Nêm";
+            label.text = text;
+            label.EnableInClassList("empty", text == "");
+        }
+
+        private void ShowStreak(ServiceShift shift)
+        {
+            int count = shift?.Streak.Count ?? 0;
+            if (count == shownStreak) return;
+            streakBadge.visible = count > 1;
+            if (count > 1) streak.text = $"Hoàn hảo x{count}   +{shift.Streak.Bonus:P0}";
+            if (count > shownStreak)
+            {
+                streakBadge.AddToClassList("bump");
+                streakBadge.schedule.Execute(() => streakBadge.RemoveFromClassList("bump")).StartingIn(BumpMilliseconds);
+            }
+            shownStreak = count;
         }
 
         private void RefreshDay(DayCycle day)
         {
             bool isServing = day.Phase == DayPhase.Service;
-            int streakCount = isServing ? day.Shift.Streak.Count : 0;
-            streak.text = streakCount > 1 ? $"Hoàn hảo x{streakCount}  (+{day.Shift.Streak.Bonus:P0})" : "";
-            clock.text = session.Campaign.IsEpilogue ? "" : isServing ? FormatTime(day.Shift.SecondsLeft) : $"Ngày {day.Day}";
-            objective.text = session.Campaign.IsEpilogue ? DescribeEpilogue(day) : DescribeObjective(day);
+            ShowStreak(isServing ? day.Shift : null);
+            clock.text = isServing ? FormatTime(day.Shift.SecondsLeft) : $"Ngày {day.Day}";
+            Write(objective, session.Campaign.IsEpilogue ? DescribeEpilogue(day) : DescribeObjective(day));
         }
 
         private static string DescribeEpilogue(DayCycle day)
@@ -148,7 +175,8 @@ namespace CookingJourney.Game
             string praise = grade == FoodGrade.Perfect ? "Hoàn hảo! " : "";
             var popup = new Label($"{praise}+{MoneyFormat.Format(sale.Total)}") { pickingMode = PickingMode.Ignore };
             popup.AddToClassList("popup");
-            popup.AddToClassList("hud-shadow");
+            popup.EnableInClassList("popup--perfect", grade == FoodGrade.Perfect);
+            popup.EnableInClassList("popup--machine", customer.Order.IsClaimedByMachine);
             Vector2 start = RuntimePanelUtils.CameraTransformWorldToPanel(popups.panel, customer.BubblePosition, camera);
             popup.style.left = start.x;
             popups.Add(popup);

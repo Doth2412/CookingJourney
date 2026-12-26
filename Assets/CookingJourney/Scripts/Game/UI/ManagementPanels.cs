@@ -31,48 +31,6 @@ namespace CookingJourney.Game
         protected abstract void Draw(VisualElement parent);
     }
 
-    public static class UiKit
-    {
-        public static Label Text(string text, string className = null)
-        {
-            var label = new Label(text);
-            if (className != null) label.AddToClassList(className);
-            return label;
-        }
-
-        public static VisualElement Row(string name, string value, string className = null)
-        {
-            var row = new VisualElement();
-            row.AddToClassList("row");
-            row.Add(Text(name, className));
-            row.Add(Text(value, className));
-            return row;
-        }
-
-        /// <summary>Lays its children out in two columns.</summary>
-        public static VisualElement Grid()
-        {
-            var grid = new VisualElement();
-            grid.AddToClassList("grid");
-            return grid;
-        }
-
-        public static Button Button(string text, Action clicked, bool isEnabled = true)
-        {
-            var button = new Button(clicked) { text = text };
-            button.SetEnabled(isEnabled);
-            return button;
-        }
-
-        public static Button Choice(string text, bool isOn, Action clicked, bool isEnabled = true)
-        {
-            Button button = Button(text, clicked, isEnabled);
-            button.AddToClassList("choice");
-            button.EnableInClassList("choice--on", isOn);
-            return button;
-        }
-    }
-
     public sealed class LedgerPanel : ManagementPanel
     {
         public LedgerPanel(VisualElement root, GameSession session) : base(root, session, "Sổ hôm qua") { }
@@ -89,8 +47,10 @@ namespace CookingJourney.Game
             parent.Add(UiKit.Row("Tip", MoneyFormat.Format(ledger.Tips)));
             parent.Add(UiKit.Row("Nguyên liệu", MoneyFormat.Format(-ledger.Ingredients)));
             parent.Add(UiKit.Row(Session.Campaign.Act.BillName, MoneyFormat.Format(-ledger.Bill)));
-            parent.Add(UiKit.Row("Lãi", MoneyFormat.Format(ledger.Profit), "total"));
-            if (ledger.Lost > 0) parent.Add(UiKit.Text($"{ledger.Lost} khách bỏ về", "muted"));
+            VisualElement profit = UiKit.Row("Lãi", MoneyFormat.Format(ledger.Profit), "total");
+            profit[1].AddToClassList(ledger.Profit >= 0 ? "gain" : "loss");
+            parent.Add(profit);
+            if (ledger.Lost > 0) parent.Add(UiKit.Text($"{ledger.Lost} khách bỏ về", "loss"));
         }
     }
 
@@ -115,58 +75,61 @@ namespace CookingJourney.Game
             parent.Add(UiKit.Text(Session.Campaign.Creditor, "muted"));
             double payment = Math.Min(Session.Wallet.Balance, Session.Debt.Remaining);
             parent.Add(UiKit.Row("Còn nợ", MoneyFormat.Format(Session.Debt.Remaining), "total"));
+            parent.Add(UiKit.Bar(Session.Campaign.PaidShare));
             parent.Add(UiKit.Button($"Trả {MoneyFormat.Format(payment)}", () => Session.Debt.Pay(), payment > 0));
             if (Session.Campaign.IsEndless)
                 parent.Add(UiKit.Choice("Trả lại công thức, về quầy cũ", false, Session.Campaign.ReturnRecipe));
         }
     }
 
+    /// <summary>The next step of each branch, as a card.</summary>
     public sealed class UpgradePanel : ManagementPanel
     {
-        private static readonly (UpgradeBranch branch, string title)[] Branches =
-        {
-            (UpgradeBranch.Menu, "Menu: món mới, giá cao hơn"),
-            (UpgradeBranch.Kitchen, "Bếp: nấu nhanh hơn, máy móc"),
-            (UpgradeBranch.Shop, "Quán: đông khách hơn")
-        };
+        private readonly IconSet icons;
 
-        public UpgradePanel(VisualElement root, GameSession session) : base(root, session, "Nâng cấp") { }
+        public UpgradePanel(VisualElement root, GameSession session, IconSet icons) : base(root, session, "Nâng cấp") => this.icons = icons;
 
         protected override void Draw(VisualElement parent)
         {
-            foreach ((UpgradeBranch branch, string title) in Branches)
+            parent.Add(CreateCard(UpgradeBranch.Menu, "Menu: món mới, giá cao hơn"));
+            parent.Add(CreateCard(UpgradeBranch.Kitchen, "Bếp: nấu nhanh hơn, máy móc"));
+            parent.Add(CreateCard(UpgradeBranch.Shop, "Quán: đông khách hơn"));
+        }
+
+        private VisualElement CreateCard(UpgradeBranch branch, string title)
+        {
+            Upgrade[] steps = Session.Shop.InBranch(branch).ToArray();
+            int owned = steps.Count(Session.Shop.IsOwned);
+            VisualElement text = UiKit.Box("upgrade__text", UiKit.Row(title, $"{owned}/{steps.Length}", "upgrade__branch"));
+            text.Add(UiKit.Bar((double)owned / Math.Max(1, steps.Length)));
+            Upgrade next = Session.Shop.NextIn(branch);
+            if (next == null) text.Add(UiKit.Text("Đã nâng hết!", "upgrade__name"));
+            else
             {
-                Upgrade[] steps = Session.Shop.InBranch(branch).ToArray();
-                parent.Add(UiKit.Row(title, $"{steps.Count(Session.Shop.IsOwned)}/{steps.Length}"));
-                Upgrade next = Session.Shop.NextIn(branch);
-                if (next == null)
-                {
-                    parent.Add(UiKit.Text("Đã nâng hết.", "muted"));
-                    continue;
-                }
-                parent.Add(UiKit.Button($"{next.Name}: {MoneyFormat.Format(next.Cost)}", () => Session.Shop.TryBuy(next),
-                    Session.Shop.CanBuy(next)));
-                parent.Add(UiKit.Text(next.Description, "muted"));
+                text.Add(UiKit.Text(next.Name, "upgrade__name"));
+                text.Add(UiKit.Text(next.Description, "muted"));
+                text.Add(UiKit.Button($"Mua  {MoneyFormat.Format(next.Cost)}", () => Session.Shop.TryBuy(next), Session.Shop.CanBuy(next)));
             }
+            return UiKit.Box("upgrade", IconSet.Picture(icons.Branch(branch), "upgrade__icon"), text);
         }
     }
 
     public sealed class MenuPanel : ManagementPanel
     {
-        public MenuPanel(VisualElement root, GameSession session) : base(root, session, "Menu và giá") { }
+        private readonly IconSet icons;
+
+        public MenuPanel(VisualElement root, GameSession session, IconSet icons) : base(root, session, "Menu và giá") => this.icons = icons;
 
         protected override void Draw(VisualElement parent)
         {
             MenuBoard menu = Session.Menu;
-            parent.Add(UiKit.Text($"Chọn tối đa {menu.Slots} món", "muted"));
-            VisualElement dishes = UiKit.Grid();
-            parent.Add(dishes);
-            foreach (Recipe recipe in menu.Unlocked)
-                dishes.Add(UiKit.Choice($"{recipe.Name}: {MoneyFormat.Format(menu.PriceOf(recipe))}", menu.IsSelected(recipe),
-                    () => menu.TryToggle(recipe)));
+            Label details = UiKit.Text($"Đang bán {menu.Selected.Count}/{menu.Slots} món. Bấm để đổi.", "muted");
+            parent.Add(details);
+            VisualElement tiles = UiKit.Box("tiles");
+            foreach (Recipe recipe in menu.Unlocked) tiles.Add(CreateTile(recipe, details));
+            parent.Add(tiles);
 
-            var tiers = new VisualElement();
-            tiers.AddToClassList("tiers");
+            VisualElement tiers = UiKit.Box("tiers");
             for (int i = 0; i < menu.Tiers.Count; i++)
             {
                 int index = i;
@@ -175,23 +138,39 @@ namespace CookingJourney.Game
             parent.Add(tiers);
             parent.Add(UiKit.Text("Giá cao thì ít khách, giá rẻ thì đông.", "muted"));
         }
+
+        /// <summary>The name shows up in the line above while the mouse is on the dish.</summary>
+        private Button CreateTile(Recipe recipe, Label details)
+        {
+            MenuBoard menu = Session.Menu;
+            Button tile = UiKit.Choice("", menu.IsSelected(recipe), () => menu.TryToggle(recipe));
+            tile.AddToClassList("dish");
+            tile.Add(IconSet.Picture(icons.Dish(recipe), "dish__icon"));
+            tile.Add(UiKit.Text(MoneyFormat.Format(menu.PriceOf(recipe)), "dish__price"));
+            string usual = details.text;
+            tile.RegisterCallback<PointerEnterEvent>(_ => details.text = recipe.Name);
+            tile.RegisterCallback<PointerLeaveEvent>(_ => details.text = usual);
+            return tile;
+        }
     }
 
     public sealed class PantryPanel : ManagementPanel
     {
-        public PantryPanel(VisualElement root, GameSession session) : base(root, session, "Nguyên liệu") { }
+        private readonly IconSet icons;
+
+        public PantryPanel(VisualElement root, GameSession session, IconSet icons) : base(root, session, "Nguyên liệu") => this.icons = icons;
 
         protected override void Draw(VisualElement parent)
         {
             double marketFactor = Session.Day.Forecast.IngredientCostFactor;
-            VisualElement stock = UiKit.Grid();
-            parent.Add(stock);
+            VisualElement stock = UiKit.Box("tiles");
             foreach (string id in Session.Menu.Selected.SelectMany(recipe => recipe.IngredientIds).Distinct())
-                stock.Add(UiKit.Row(Session.Pantry.Find(id).Name, Session.Pantry.Count(id).ToString()));
+                stock.Add(UiKit.Box("stock", IconSet.Picture(icons.Food(id), "stock__icon"), UiKit.Text(Session.Pantry.Count(id).ToString())));
+            parent.Add(stock);
 
             IReadOnlyDictionary<string, int> plan = Session.Day.RestockPlan;
             double cost = Session.Pantry.CostOf(plan, marketFactor);
-            string text = plan.Count == 0 ? "Đủ dùng cho hôm nay" : $"Đặt đủ: {MoneyFormat.Format(cost)}";
+            string text = plan.Count == 0 ? "Đủ dùng cho hôm nay" : $"Đặt đủ:  {MoneyFormat.Format(cost)}";
             parent.Add(UiKit.Button(text, () => Session.Pantry.TryBuy(plan, marketFactor),
                 plan.Count > 0 && Session.Wallet.CanAfford(cost)));
             string spoilage = Session.Shop.Stats.KeepsFoodFresh ? "Đồ thừa nằm trong tủ đông." : "Đồ thừa hỏng một nửa qua đêm.";

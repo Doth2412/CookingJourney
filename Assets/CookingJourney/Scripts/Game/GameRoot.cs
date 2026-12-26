@@ -12,6 +12,7 @@ namespace CookingJourney.Game
     public sealed partial class GameRoot : MonoBehaviour
     {
         [SerializeField] private FoodLook foodLook;
+        [SerializeField] private IconSet icons;
         [SerializeField] private KitchenAudio kitchenAudio;
         [SerializeField] private MusicPlayer music;
         [SerializeField] private Juice juice;
@@ -23,6 +24,7 @@ namespace CookingJourney.Game
         [SerializeField] private DeliveryService deliveries;
         [SerializeField] private RestaurantLayout layout;
         [SerializeField] private CodeBoard codeBoard;
+        [SerializeField] private TitleView titleView;
         [SerializeField] private ManagementComputer computer;
         [SerializeField] private UIDocument document;
 
@@ -34,6 +36,10 @@ namespace CookingJourney.Game
         /// <summary>Lets tests play without touching the player's save.</summary>
         [AutoStaticsCleanup]
         public static ISaveStore SaveStoreOverride { get; set; }
+
+        /// <summary>The next load goes straight into the game. True after "new game", and in tests.</summary>
+        [AutoStaticsCleanup]
+        public static bool SkipsTitle { get; set; }
 
         public GameSession Session { get; private set; }
 
@@ -47,8 +53,27 @@ namespace CookingJourney.Game
             services = new GameServices(Session, new FoodFactory(foodLook, content), kitchenAudio, juice);
 
             ConnectScene();
-            ConnectUi();
+            ConnectUi(isNewGame);
             ConnectStory();
+            if (SkipsTitle) Begin(content, isNewGame);
+            else ShowTitle(() => Begin(content, isNewGame));
+            SkipsTitle = false;
+        }
+
+        private void ShowTitle(System.Action begin)
+        {
+            titleView.Show(layout.Stage);
+            music.IsTitle = true;
+            screens.OpenTitle(() =>
+            {
+                titleView.Hide();
+                music.IsTitle = false;
+                begin();
+            });
+        }
+
+        private void Begin(GameContent content, bool isNewGame)
+        {
             if (isNewGame) screens.Deliver(content.Acts[0].Opening);
             if (Session.Campaign.MustChooseEnding) screens.OpenEnding();
         }
@@ -64,12 +89,13 @@ namespace CookingJourney.Game
             music.Construct(Session);
         }
 
-        private void ConnectUi()
+        private void ConnectUi(bool isNewGame)
         {
-            var settings = new GameSettings(player, playerCamera, juice, Session.Day);
+            var settings = new GameSettings(player, playerCamera, juice, music, Session.Day);
             VisualElement root = document.rootVisualElement;
-            hud = new Hud(root.Q("hud"), services, customers, interactor, playerCamera, settings);
-            screens = new ScreenManager(root, Session, player, settings, Restart);
+            UiSounds.Attach(root, () => kitchenAudio.Play(Sound.Click, player.transform.position));
+            hud = new Hud(root.Q("hud"), services, icons, customers, interactor, playerCamera, settings);
+            screens = new ScreenManager(root, services, icons, player, settings, isNewGame, Restart, ReturnToTitle);
             computer.Opened += screens.OpenManagement;
             Session.Day.PhaseChanged += OnPhaseChanged;
             Session.Shop.Purchased += upgrade => kitchenAudio.Play(Sound.Buy, player.transform.position);
@@ -107,7 +133,9 @@ namespace CookingJourney.Game
 
         private void OnDestroy() => Time.timeScale = 1;
 
-        private void OnApplicationQuit()
+        private void OnApplicationQuit() => SaveBetweenShifts();
+
+        private void SaveBetweenShifts()
         {
             if (Session != null && Session.Day.Phase == DayPhase.Management) Save();
         }
@@ -134,7 +162,16 @@ namespace CookingJourney.Game
         private void Restart()
         {
             saves.Delete();
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            SkipsTitle = true;
+            Reload();
         }
+
+        private void ReturnToTitle()
+        {
+            SaveBetweenShifts();
+            Reload();
+        }
+
+        private static void Reload() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 }

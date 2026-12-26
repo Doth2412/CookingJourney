@@ -15,7 +15,6 @@ namespace CookingJourney.Editor
 
         public KitchenAssets Assets { get; } = new KitchenAssets();
         public List<StageObject> StageObjects { get; } = new List<StageObject>();
-        public List<AudioSource> Sizzles { get; } = new List<AudioSource>();
         public List<CookingStation> Griddles { get; } = new List<CookingStation>();
         public List<Transform> Spots { get; } = new List<Transform>();
         public List<MachineStation> Machines { get; } = new List<MachineStation>();
@@ -82,7 +81,7 @@ namespace CookingJourney.Editor
             CookingSlot[] slots = Enumerable.Range(0, columns * 2).Select(i =>
             {
                 var offset = new Vector3((i % columns - (columns - 1) / 2f) * spacing, 0.045f, i < columns ? 0.17f : -0.17f);
-                CookingSlot slot = Slot(griddle, $"Slot {i + 1}", offset, new Vector3(0.31f, 0.12f, 0.31f), false, "patty", "sausage");
+                CookingSlot slot = Slot(griddle, $"Slot {i + 1}", offset, new Vector3(0.31f, 0.12f, 0.31f), "Sizzle", false, "patty", "sausage");
                 Model("slot_mark", slot.transform, slot.transform.position);
                 return slot;
             }).ToArray();
@@ -96,29 +95,36 @@ namespace CookingJourney.Editor
             Transform fryer = Point(null, "Fryer", position);
             Model("fryer", fryer, position);
             CookingSlot[] slots = new[] { -0.18f, 0.18f }.Select(x => Slot(fryer, "Basket", new Vector3(x, 0.1f, 0),
-                new Vector3(0.33f, 0.2f, 0.45f), false, "fries", "long-fries", "cosmic-fries")).ToArray();
+                new Vector3(0.33f, 0.2f, 0.45f), "Fry", false, "fries", "long-fries", "cosmic-fries")).ToArray();
             fryer.gameObject.AddComponent<CookingStation>().SetArray("slots", slots);
             return fryer.gameObject;
         }
 
-        public CookingSlot Slot(Transform parent, string name, Vector3 localPosition, Vector3 clickSize, bool feedsItself, params string[] ingredientIds)
+        public CookingSlot Slot(Transform parent, string name, Vector3 localPosition, Vector3 clickSize, string cookingSound, bool feedsItself, params string[] ingredientIds)
         {
             Transform slot = Point(parent, name, parent.position + localPosition);
             var area = slot.gameObject.AddComponent<BoxCollider>();
             area.size = clickSize;
             area.center = Vector3.up * clickSize.y / 2;
 
-            var sizzle = slot.gameObject.AddComponent<AudioSource>();
-            sizzle.playOnAwake = false;
-            sizzle.loop = true;
-            sizzle.spatialBlend = 0.8f;
-            Sizzles.Add(sizzle);
+            AudioSource sizzle = Loop(slot.gameObject, cookingSound);
 
             return slot.gameObject.AddComponent<CookingSlot>()
                 .SetArray("acceptedIngredientIds", ingredientIds, (element, id) => element.stringValue = id)
                 .Set("feedsItself", feedsItself)
                 .Set("smoke", Smoke(slot, slot.position + Vector3.up * 0.05f, 0.045f))
                 .Set("sizzle", sizzle);
+        }
+
+        /// <summary>A sound from one place that goes on until it is stopped.</summary>
+        private static AudioSource Loop(GameObject owner, string effect)
+        {
+            var source = owner.AddComponent<AudioSource>();
+            source.clip = AudioAssets.Effect(effect);
+            source.playOnAwake = false;
+            source.loop = true;
+            source.spatialBlend = 0.85f;
+            return source;
         }
 
         /// <param name="yaw">Turns the label towards the player.</param>
@@ -149,6 +155,7 @@ namespace CookingJourney.Editor
                 .Set("machineId", id)
                 .Set("model", model)
                 .Set("spinner", spinningPart.GetComponent<Spinner>())
+                .Set("hum", Loop(machine, "Machine"))
                 .Set("outlet", Point(root, "Outlet", position + new Vector3(0, size.y * 0.6f, size.z / 2 + 0.2f)))
                 .Set("smoke", Smoke(root, position + Vector3.up * (size.y + 0.1f), 0.16f));
             Machines.Add(station);

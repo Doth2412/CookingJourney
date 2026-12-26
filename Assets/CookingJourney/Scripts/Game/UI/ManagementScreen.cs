@@ -8,20 +8,22 @@ namespace CookingJourney.Game
     {
         private readonly GameSession session;
         private readonly Label title;
+        private readonly Label money;
         private readonly ManagementPanel[] panels;
 
-        public ManagementScreen(VisualElement root, GameSession session) : base(root)
+        public ManagementScreen(VisualElement root, GameSession session, IconSet icons) : base(root)
         {
             this.session = session;
             title = Root.Q<Label>("management-title");
+            money = Root.Q<Label>("management-money");
             panels = new ManagementPanel[]
             {
                 new LedgerPanel(Root.Q("ledger"), session),
                 new ForecastPanel(Root.Q("forecast"), session),
                 new DebtPanel(Root.Q("debt-panel"), session),
-                new UpgradePanel(Root.Q("upgrades"), session),
-                new MenuPanel(Root.Q("menu"), session),
-                new PantryPanel(Root.Q("pantry"), session)
+                new UpgradePanel(Root.Q("upgrades"), session, icons),
+                new MenuPanel(Root.Q("menu"), session, icons),
+                new PantryPanel(Root.Q("pantry"), session, icons)
             };
             Root.Q<Button>("management-close").clicked += Close;
 
@@ -39,13 +41,10 @@ namespace CookingJourney.Game
             if (IsOpen) Refresh();
         }
 
-        private string DescribeAct() => session.Campaign.IsEndless
-            ? $"Vô tận, chủ nợ thứ {session.Campaign.EndlessLevel}"
-            : $"Chặng {session.Campaign.ActIndex + 1}: {session.Campaign.Act.Title}";
-
         private void Refresh()
         {
-            title.text = $"{DescribeAct()}   |   Ngày {session.Day.Day}   |   {MoneyFormat.Format(session.Wallet.Balance)}";
+            title.text = $"{session.Campaign.Describe()}   |   Ngày {session.Day.Day}";
+            money.text = MoneyFormat.Format(session.Wallet.Balance);
             foreach (ManagementPanel panel in panels) panel.Refresh();
         }
     }

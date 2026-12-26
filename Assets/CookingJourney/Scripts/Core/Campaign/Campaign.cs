@@ -39,6 +39,16 @@ namespace CookingJourney.Core
         public string Creditor => IsEndless ? content.Endless.CreditorName(EndlessLevel) : Act.Creditor;
         public double OriginalDebt => IsEndless ? content.Endless.DebtAt(EndlessLevel) : Act.Debt;
 
+        /// <summary>How much of the current debt is gone, from 0 to 1. Unpaid bills can make a debt larger than it began.</summary>
+        public double PaidShare => Math.Max(0, 1 - debt.Remaining / OriginalDebt);
+
+        /// <summary>Where the player is in the story, in a few words.</summary>
+        public string Describe()
+        {
+            if (IsEpilogue) return "Quầy cũ";
+            return IsEndless ? $"Vô tận, chủ nợ thứ {EndlessLevel}" : $"Chặng {ActIndex + 1}: {Act.Title}";
+        }
+
         private bool IsLastAct => ActIndex == content.Acts.Count - 1;
 
         /// <summary>Raised when the restaurant itself changes: a new act, or an ending.</summary>

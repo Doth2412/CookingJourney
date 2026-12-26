@@ -9,10 +9,12 @@ namespace CookingJourney.Game
     public sealed class LetterScreen : GameScreen
     {
         private readonly Queue<(Letter letter, Action whenRead)> waiting = new Queue<(Letter, Action)>();
+        private readonly Action rustle;
         private Action whenCurrentIsRead;
 
-        public LetterScreen(VisualElement root) : base(root)
+        public LetterScreen(VisualElement root, Action rustle) : base(root)
         {
+            this.rustle = rustle;
             Root.Q<Button>("letter-close").clicked += Close;
             Toggled += ShowNext;
         }
@@ -35,6 +37,7 @@ namespace CookingJourney.Game
             (letter, whenCurrentIsRead) = waiting.Dequeue();
             Root.Q<Label>("letter-from").text = letter.From;
             Root.Q<Label>("letter-body").text = letter.Body;
+            rustle();
             Open();
         }
     }

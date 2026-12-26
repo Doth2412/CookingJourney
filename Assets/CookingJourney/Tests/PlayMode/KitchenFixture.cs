@@ -34,11 +34,13 @@ public abstract class KitchenFixture
     {
         Time.timeScale = 1;
         GameRoot.SaveStoreOverride = null;
+        GameRoot.SkipsTitle = false;
     }
 
     protected IEnumerator ReloadScene()
     {
         GameRoot.SaveStoreOverride = Store;
+        GameRoot.SkipsTitle = true;
         yield return SceneManager.LoadSceneAsync("Kitchen");
         yield return null;
         Game = Object.FindAnyObjectByType<GameRoot>();
@@ -58,7 +60,7 @@ public abstract class KitchenFixture
 
     protected void CloseAllScreens()
     {
-        foreach (string screen in new[] { "management", "letter", "ending", "credits", "pause" })
+        foreach (string screen in new[] { "title", "management", "letter", "ending", "credits", "pause" })
             Game.GetComponent<UIDocument>().rootVisualElement.Q(screen).AddToClassList("hidden");
         Object.FindAnyObjectByType<PlayerController>().HasControl = true;
         Time.timeScale = 1;

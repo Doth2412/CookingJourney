@@ -18,8 +18,6 @@ namespace CookingJourney.Game
             wholeDishes = new HashSet<string>(content.Recipes.Where(recipe => recipe.IngredientIds.Count == 1).Select(recipe => recipe.IngredientIds[0]));
         }
 
-        public Color ColorOf(string ingredientId) => look.Find(ingredientId).color;
-
         public IngredientItem CreateIngredient(Ingredient ingredient, Vector3 position)
         {
             FoodLook.Entry entry = look.Find(ingredient.Id);

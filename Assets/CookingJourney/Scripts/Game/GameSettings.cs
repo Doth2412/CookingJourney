@@ -11,13 +11,15 @@ namespace CookingJourney.Game
         private readonly PlayerController player;
         private readonly Camera camera;
         private readonly Juice juice;
+        private readonly MusicPlayer music;
         private readonly DayCycle day;
 
-        public GameSettings(PlayerController player, Camera camera, Juice juice, DayCycle day)
+        public GameSettings(PlayerController player, Camera camera, Juice juice, MusicPlayer music, DayCycle day)
         {
             this.player = player;
             this.camera = camera;
             this.juice = juice;
+            this.music = music;
             this.day = day;
             Apply();
         }
@@ -25,6 +27,8 @@ namespace CookingJourney.Game
         public float Sensitivity { get => Read("sensitivity", 1); set => Write("sensitivity", value); }
         public float FieldOfView { get => Read("fov", 70); set => Write("fov", value); }
         public float Volume { get => Read("volume", 0.8f); set => Write("volume", value); }
+        public float MusicVolume { get => Read("music", 0.7f); set => Write("music", value); }
+        public bool IsFullScreen { get => Screen.fullScreen; set => Screen.fullScreen = value; }
         public bool IsShakeEnabled { get => Read("shake", 1) > 0; set => Write("shake", value ? 1 : 0); }
         public bool IsRelaxed { get => Read("relaxed", 0) > 0; set => Write("relaxed", value ? 1 : 0); }
         public bool IsFrameRateShown { get => Read("show-fps", 0) > 0; set => Write("show-fps", value ? 1 : 0); }
@@ -43,6 +47,7 @@ namespace CookingJourney.Game
             player.Sensitivity = Sensitivity;
             camera.fieldOfView = FieldOfView;
             AudioListener.volume = Volume;
+            music.Volume = MusicVolume;
             juice.IsShakeEnabled = IsShakeEnabled;
             day.PatienceSetting = IsRelaxed ? RelaxedPatience : 1;
             ApplyFrameRate();

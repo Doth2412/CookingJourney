@@ -19,6 +19,7 @@ namespace CookingJourney.Game
         private GameServices services;
 
         public IEnumerable<CustomerAvatar> Waiting => avatars.Values;
+        public int WaitingCount => avatars.Count;
         public int Stage { get; set; }
 
         private Transform Door => doors[Stage];
@@ -50,11 +51,16 @@ namespace CookingJourney.Game
             avatar.Construct(services);
             avatar.Enter(order, looks.First(look => look.customerId == order.Customer.Id), spots[order.Spot]);
             avatars.Add(order, avatar);
+            services.Audio.Play(Sound.Door, Door.position);
+            services.Audio.Greet(order.Customer.Id, Door.position);
         }
 
         private void Thank(CustomerOrder order, Sale sale, FoodGrade grade)
         {
-            services.Audio.Play(grade == FoodGrade.Perfect ? Sound.Cheer : Sound.Cash, avatars[order].transform.position);
+            Vector3 position = avatars[order].transform.position;
+            services.Audio.Play(Sound.Cash, position);
+            if (grade == FoodGrade.Perfect) services.Audio.Play(Sound.Cheer, position);
+            services.Audio.Thank(order.Customer.Id, position);
             Served?.Invoke(avatars[order], sale, grade);
             if (grade == FoodGrade.Perfect) services.Juice.Burst(avatars[order].BubblePosition, new Color(1, 0.84f, 0.3f), 16);
             SendAway(order, isHappy: true);
@@ -68,7 +74,7 @@ namespace CookingJourney.Game
 
         private void Lose(CustomerOrder order)
         {
-            services.Audio.Play(Sound.Refuse, avatars[order].transform.position);
+            services.Audio.Complain(order.Customer.Id, avatars[order].transform.position);
             SendAway(order, isHappy: false);
         }
 

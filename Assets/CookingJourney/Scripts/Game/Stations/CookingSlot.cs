@@ -107,6 +107,8 @@ namespace CookingJourney.Game
             reserved = null;
             item.MoveTo(transform, Vector3.zero);
             lastDoneness = item.Cooking.HeatedSide;
+            // Two slots at the same point of the recording would sound like one.
+            sizzle.time = Random.value * sizzle.clip.length;
             sizzle.Play();
             Services.Audio.Play(Sound.Place, transform.position);
         }
@@ -123,8 +125,8 @@ namespace CookingJourney.Game
 
         private void ShowHeat(Doneness doneness)
         {
-            sizzle.pitch = 0.8f + 0.15f * (int)doneness;
-            sizzle.volume = 0.12f + 0.05f * (int)doneness;
+            sizzle.pitch = 0.9f + 0.07f * (int)doneness;
+            sizzle.volume = 0.3f + 0.1f * (int)doneness;
             if (doneness == Doneness.Burnt) SetSmoke(9, new Color(0.1f, 0.1f, 0.1f, 0.7f));
             else if (doneness == Doneness.Overdone) SetSmoke(4, new Color(0.5f, 0.5f, 0.5f, 0.5f));
             else SetSmoke(0, Color.clear);

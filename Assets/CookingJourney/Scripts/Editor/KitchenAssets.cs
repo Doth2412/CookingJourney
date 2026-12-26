@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using CookingJourney.Game;
 using UnityEditor;
 using UnityEngine;
@@ -14,6 +15,8 @@ namespace CookingJourney.Editor
         public const string Root = "Assets/CookingJourney";
 
         public FoodLook FoodLook { get; }
+        public SoundBank SoundBank { get; }
+        public IconSet Icons { get; }
         public PanelSettings PanelSettings { get; }
         public VisualTreeAsset GameUi { get; } = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>($"{Root}/UI/Game.uxml");
         public Material Smoke { get; }
@@ -33,6 +36,9 @@ namespace CookingJourney.Editor
             Palette = CreatePalette();
             Smoke = LoadOrCreateMaterial("Smoke", "Universal Render Pipeline/Particles/Unlit", Color.white);
             FoodLook = CreateFoodLook();
+            SoundBank = AudioAssets.FillBank(LoadOrCreate<SoundBank>("Data/SoundBank.asset"));
+            Icons = LoadOrCreate<IconSet>("Data/Icons.asset").SetArray("icons", AssetDatabase.FindAssets("t:Texture2D", new[] { $"{Root}/UI/Icons" })
+                .Select(id => AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(id))).ToArray());
             PanelSettings = CreatePanelSettings();
             PostProcessing = CreatePostProcessing();
         }

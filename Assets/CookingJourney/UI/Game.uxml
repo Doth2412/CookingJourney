@@ -2,64 +2,110 @@
     <Style src="Game.uss" />
     <ui:VisualElement name="hud" class="screen" picking-mode="Ignore">
         <ui:VisualElement name="bubbles" class="screen" picking-mode="Ignore" />
-        <ui:VisualElement name="popups" picking-mode="Ignore" />
-        <ui:VisualElement name="tickets" picking-mode="Ignore" />
+        <ui:VisualElement name="popups" class="screen" picking-mode="Ignore" />
         <ui:VisualElement name="status" picking-mode="Ignore">
-            <ui:Label name="money" class="hud-shadow" />
-            <ui:Label name="debt" class="hud-shadow" />
-            <ui:Label name="streak" class="hud-shadow" />
-            <ui:Label name="fps" class="hud-shadow" />
+            <ui:VisualElement class="pill money-pill" picking-mode="Ignore">
+                <ui:VisualElement class="icon icon--coin" picking-mode="Ignore" />
+                <ui:Label name="money" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="debt-bar" picking-mode="Ignore">
+                <ui:VisualElement name="debt-fill" picking-mode="Ignore" />
+                <ui:Label name="debt" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="fps" class="hud-shadow" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:Label name="clock" class="hud-shadow" />
-        <ui:Label name="objective" class="hud-shadow" />
+        <ui:VisualElement name="tickets" picking-mode="Ignore" />
+        <ui:VisualElement name="streak-badge" picking-mode="Ignore">
+            <ui:VisualElement class="icon icon--star" picking-mode="Ignore" />
+            <ui:Label name="streak" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="day" picking-mode="Ignore">
+            <ui:Label name="clock" class="pill" picking-mode="Ignore" />
+            <ui:Label name="objective" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement name="crosshair" picking-mode="Ignore" />
-        <ui:Label name="prompt" class="hud-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="prompt-row" picking-mode="Ignore">
+            <ui:Label name="prompt" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement name="seasoning" picking-mode="Ignore">
             <ui:VisualElement name="seasoning-fill" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:Label name="tools" class="hud-shadow" picking-mode="Ignore" />
-        <ui:Label name="subtitle" class="hud-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="tools" picking-mode="Ignore" />
+        <ui:VisualElement name="subtitle-row" picking-mode="Ignore">
+            <ui:Label name="subtitle" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="title" class="screen hidden">
+        <ui:VisualElement class="title__side">
+            <ui:VisualElement class="title__logo" />
+            <ui:Label text="COOKING" class="title__name title__name--first" />
+            <ui:Label text="JOURNEY" class="title__name" />
+            <ui:Label text="Một quầy burger. Một khoản nợ.&#10;Một công thức gia truyền." class="title__line" />
+            <ui:Button name="title-continue" text="Chơi tiếp" class="title__button" />
+            <ui:Label name="title-progress" />
+            <ui:Button name="title-new" text="Chơi mới" class="title__button" />
+            <ui:Button name="title-settings" text="Cài đặt" class="title__button choice" />
+            <ui:Button name="title-quit" text="Thoát" class="title__button choice" />
+        </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="management" class="screen window-back hidden">
-        <ui:VisualElement class="window">
-            <ui:Label name="management-title" class="title" />
+        <ui:VisualElement class="window book">
+            <ui:VisualElement class="header">
+                <ui:Label name="management-title" class="header__title" />
+                <ui:VisualElement class="pill money-pill">
+                    <ui:VisualElement class="icon icon--coin" />
+                    <ui:Label name="management-money" />
+                </ui:VisualElement>
+                <ui:Button name="management-close" text="Ra bếp  (Esc)" class="go" />
+            </ui:VisualElement>
             <ui:VisualElement class="columns">
-                <ui:VisualElement class="column">
+                <ui:VisualElement class="column column--narrow">
                     <ui:VisualElement name="ledger" class="section" />
-                    <ui:VisualElement name="forecast" class="section" />
+                    <ui:VisualElement name="forecast" class="section section--tv" />
                     <ui:VisualElement name="debt-panel" class="section" />
                 </ui:VisualElement>
                 <ui:VisualElement class="column">
                     <ui:VisualElement name="upgrades" class="section" />
-                    <ui:VisualElement name="pantry" class="section" />
                 </ui:VisualElement>
                 <ui:VisualElement class="column">
                     <ui:VisualElement name="menu" class="section" />
+                    <ui:VisualElement name="pantry" class="section" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Button name="management-close" text="Xong, ra bếp (Esc)" />
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="letter" class="screen window-back hidden">
         <ui:VisualElement class="window letter">
-            <ui:Label name="letter-from" class="title" />
+            <ui:VisualElement class="letter__stripe" />
+            <ui:Label text="Người gửi" class="letter__small" />
+            <ui:Label name="letter-from" class="letter__from" />
             <ui:Label name="letter-body" />
-            <ui:Button name="letter-close" text="Gấp thư lại" />
+            <ui:Button name="letter-close" text="Gấp thư lại" class="go" />
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="ending" class="screen window-back hidden">
-        <ui:VisualElement class="window letter">
-            <ui:Label text="Bốn mảnh công thức nằm trên bàn" class="title" />
-            <ui:Label text="Trả lại, và về nhà. Hoặc giữ lấy, và không bao giờ dừng." />
-            <ui:Button name="ending-return" text="Trả lại công thức" />
-            <ui:Button name="ending-keep" text="Giữ công thức" class="choice" />
+        <ui:VisualElement class="window ending">
+            <ui:Label text="Bốn mảnh công thức nằm trên bàn" class="heading" />
+            <ui:VisualElement class="columns">
+                <ui:Button name="ending-return" class="ending__choice">
+                    <ui:VisualElement class="ending__picture ending__picture--return" picking-mode="Ignore" />
+                    <ui:Label text="Trả lại công thức" class="ending__title" picking-mode="Ignore" />
+                    <ui:Label text="Về lại quầy nhỏ. Còn một người khách đang đợi." picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="ending-keep" class="ending__choice">
+                    <ui:VisualElement class="ending__picture ending__picture--keep" picking-mode="Ignore" />
+                    <ui:Label text="Giữ công thức" class="ending__title" picking-mode="Ignore" />
+                    <ui:Label text="Không bao giờ dừng. Nợ lớn hơn, quán đông hơn, mãi mãi." picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="credits" class="screen window-back credits-back hidden">
-        <ui:VisualElement class="window pause">
-            <ui:Label text="HẾT" class="title credits" />
-            <ui:Label name="credits-stats" class="credits" />
-            <ui:Label text="Cooking Journey&#10;Cảm ơn bạn đã nấu." class="credits muted" />
+        <ui:VisualElement class="window menu">
+            <ui:VisualElement class="credits__picture" />
+            <ui:Label text="HẾT" class="heading heading--big" />
+            <ui:Label name="credits-stats" class="centered" />
+            <ui:Label text="Cooking Journey&#10;Cảm ơn bạn đã nấu." class="centered muted" />
             <ui:Button name="credits-stay" text="Nấu cho Ông Bảy bữa nữa" />
             <ui:Button name="credits-keep" text="Đổi ý: giữ công thức, chơi vô tận" class="choice" />
             <ui:Button name="credits-restart" text="Chơi lại từ đầu" class="choice" />
@@ -67,21 +113,27 @@
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="pause" class="screen window-back hidden">
-        <ui:VisualElement class="window pause">
-            <ui:Label text="Tạm dừng" class="title" />
-            <ui:Label text="Độ nhạy chuột" />
-            <ui:Slider name="sensitivity" low-value="0.2" high-value="3" />
-            <ui:Label text="Góc nhìn" />
-            <ui:Slider name="fov" low-value="55" high-value="100" />
-            <ui:Label text="Âm lượng" />
-            <ui:Slider name="volume" low-value="0" high-value="1" />
-            <ui:Toggle name="shake" text="Rung màn hình" />
-            <ui:Toggle name="relaxed" text="Khách kiên nhẫn hơn (từ ca sau)" />
-            <ui:Toggle name="vsync" text="Đồng bộ với màn hình (VSync)" />
-            <ui:Toggle name="show-fps" text="Hiện FPS" />
-            <ui:Button name="resume" text="Chơi tiếp" />
-            <ui:Button name="restart" text="Chơi lại từ đầu" class="choice" />
-            <ui:Button name="quit" text="Thoát game" class="choice" />
+        <ui:VisualElement class="window menu">
+            <ui:Label name="pause-title" text="Tạm dừng" class="heading" />
+            <ui:VisualElement class="section">
+                <ui:Slider name="volume" label="Âm lượng" low-value="0" high-value="1" />
+                <ui:Slider name="music" label="Nhạc" low-value="0" high-value="1" />
+                <ui:Slider name="sensitivity" label="Độ nhạy chuột" low-value="0.2" high-value="3" />
+                <ui:Slider name="fov" label="Góc nhìn" low-value="55" high-value="100" />
+            </ui:VisualElement>
+            <ui:VisualElement class="section">
+                <ui:Toggle name="fullscreen" label="Toàn màn hình" />
+                <ui:Toggle name="vsync" label="Đồng bộ với màn hình (VSync)" />
+                <ui:Toggle name="show-fps" label="Hiện FPS" />
+                <ui:Toggle name="shake" label="Rung màn hình" />
+                <ui:Toggle name="relaxed" label="Khách kiên nhẫn hơn (từ ca sau)" />
+            </ui:VisualElement>
+            <ui:Button name="resume" text="Chơi tiếp" class="go" />
+            <ui:VisualElement name="pause-more">
+                <ui:Button name="to-title" text="Về màn hình chính" class="choice" />
+                <ui:Button name="restart" text="Chơi lại từ đầu" class="choice" />
+                <ui:Button name="quit" text="Thoát game" class="choice" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

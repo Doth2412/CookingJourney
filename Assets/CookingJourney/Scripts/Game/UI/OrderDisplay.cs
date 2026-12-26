@@ -6,40 +6,47 @@ using UnityEngine.UIElements;
 
 namespace CookingJourney.Game
 {
-    /// <summary>Tickets at the side for the most urgent orders, and a bubble over the head of each customer in view.</summary>
+    /// <summary>
+    /// Tickets at the side for the most urgent orders, and a bubble over the heads of the closest customers.
+    /// Orders that a machine already took are not shown, because the player has nothing to do for them.
+    /// </summary>
     public sealed class OrderDisplay
     {
         private const int MaxTickets = 5;
-        private const float NearDistance = 5f;
-        private const float MinBubbleScale = 0.45f;
+        private const int MaxBubbles = 7;
+        private const float NearDistance = 3.2f;
+        private const float MinBubbleScale = 0.4f;
 
         private readonly VisualElement tickets;
         private readonly VisualElement bubbles;
         private readonly CustomerLine line;
-        private readonly FoodFactory food;
+        private readonly IconSet icons;
         private readonly Camera camera;
         private readonly Dictionary<CustomerOrder, OrderCard> ticketCards = new Dictionary<CustomerOrder, OrderCard>();
         private readonly Dictionary<CustomerOrder, OrderCard> bubbleCards = new Dictionary<CustomerOrder, OrderCard>();
 
-        public OrderDisplay(VisualElement hud, CustomerLine line, FoodFactory food, Camera camera)
+        public OrderDisplay(VisualElement hud, CustomerLine line, IconSet icons, Camera camera)
         {
             tickets = hud.Q("tickets");
             bubbles = hud.Q("bubbles");
             this.line = line;
-            this.food = food;
+            this.icons = icons;
             this.camera = camera;
         }
 
         public void Refresh()
         {
-            CustomerAvatar[] waiting = line.Waiting.ToArray();
-            Sync(tickets, ticketCards, waiting.Select(avatar => avatar.Order).Where(order => !order.IsClaimedByMachine)
-                .OrderBy(order => order.PatienceLeft).Take(MaxTickets).ToArray());
-            Sync(bubbles, bubbleCards, waiting.Select(avatar => avatar.Order).ToArray());
-            foreach (CustomerAvatar avatar in waiting) Place(bubbleCards[avatar.Order], avatar.BubblePosition);
+            CustomerAvatar[] waiting = line.Waiting.Where(avatar => !avatar.Order.IsClaimedByMachine).ToArray();
+            Sync(tickets, ticketCards, "order--ticket", waiting.Select(avatar => avatar.Order).OrderBy(order => order.PatienceLeft)
+                .Take(MaxTickets).ToArray());
+
+            Vector3 eye = camera.transform.position;
+            CustomerAvatar[] closest = waiting.OrderBy(avatar => (avatar.BubblePosition - eye).sqrMagnitude).Take(MaxBubbles).ToArray();
+            Sync(bubbles, bubbleCards, "order--bubble", closest.Select(avatar => avatar.Order).ToArray());
+            foreach (CustomerAvatar avatar in closest) Place(bubbleCards[avatar.Order], avatar.BubblePosition);
         }
 
-        private void Sync(VisualElement parent, Dictionary<CustomerOrder, OrderCard> cards, CustomerOrder[] orders)
+        private void Sync(VisualElement parent, Dictionary<CustomerOrder, OrderCard> cards, string shape, CustomerOrder[] orders)
         {
             foreach (CustomerOrder gone in cards.Keys.Except(orders).ToArray())
             {
@@ -50,10 +57,9 @@ namespace CookingJourney.Game
             {
                 if (!cards.TryGetValue(order, out OrderCard card))
                 {
-                    card = new OrderCard(order, food.ColorOf);
+                    card = new OrderCard(order, icons, shape);
                     cards.Add(order, card);
                     parent.Add(card);
-                    if (parent == bubbles) card.AddToClassList("order--bubble");
                 }
                 card.Refresh();
             }

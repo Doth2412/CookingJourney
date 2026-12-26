@@ -1,60 +1,67 @@
+using System.Collections.Generic;
 using CookingJourney.Core;
 using UnityEngine;
 
 namespace CookingJourney.Game
 {
-    /// <summary>A looping tune in layers. A longer perfect streak brings in more instruments.</summary>
+    /// <summary>Each act has its own song in layers. A longer perfect streak brings in more instruments.</summary>
     public sealed class MusicPlayer : MonoBehaviour
     {
-        private const float BeatSeconds = 0.5f;
-        private const float FadeSpeed = 0.8f;
-        private const float LayerVolume = 0.16f;
+        private const float FadeSeconds = 1.2f;
+        private const float LayerVolume = 0.5f;
+        private const double StartDelay = 0.1;
+        private const int MelodyStreak = 3;
+        private const int SparkleStreak = 7;
 
-        // Notes in half steps above A2, one per half beat. -1 is silence.
-        private static readonly int[] Bass = { 0, -1, 0, -1, 5, -1, 5, -1, 7, -1, 7, -1, 5, -1, 3, -1 };
-        private static readonly int[] Chords = { 12, 16, 19, 16, 17, 21, 24, 21, 19, 23, 26, 23, 17, 21, 24, 19 };
-        private static readonly int[] Melody = { 24, -1, 28, 31, -1, 29, 28, -1, 26, -1, 31, 28, -1, 24, 26, -1 };
-
-        /// <summary>The streak that brings in each layer.</summary>
-        private static readonly int[] StreakNeeded = { 0, 0, 3, 7 };
+        [SerializeField] private SoundBank bank;
+        [SerializeField] private AudioSource bed;
+        [SerializeField] private AudioSource drums;
+        [SerializeField] private AudioSource melody;
+        [SerializeField] private AudioSource sparkle;
 
         private GameSession session;
-        private AudioSource[] layers;
+        private AudioClip playing;
 
-        public void Construct(GameSession gameSession)
-        {
-            session = gameSession;
-            layers = new[]
-            {
-                AddLayer(Synth.Tune("Bass", Bass, BeatSeconds / 2, 110, 2)),
-                AddLayer(Synth.Beat("Drums", Bass.Length, BeatSeconds / 2)),
-                AddLayer(Synth.Tune("Chords", Chords, BeatSeconds / 2, 110, 4)),
-                AddLayer(Synth.Tune("Melody", Melody, BeatSeconds / 2, 110, 3))
-            };
-            foreach (AudioSource layer in layers) layer.Play();
-        }
+        /// <summary>From 0 to 1, chosen by the player.</summary>
+        public float Volume { get; set; } = 1;
 
-        private AudioSource AddLayer(AudioClip clip)
-        {
-            var source = gameObject.AddComponent<AudioSource>();
-            source.clip = clip;
-            source.loop = true;
-            source.volume = 0;
-            return source;
-        }
+        /// <summary>The title plays the whole song.</summary>
+        public bool IsTitle { get; set; }
+
+        private IEnumerable<AudioSource> Layers => new[] { bed, drums, melody, sparkle };
+
+        public void Construct(GameSession gameSession) => session = gameSession;
 
         private void Update()
         {
             if (session == null) return;
-            for (int i = 0; i < layers.Length; i++)
-                layers[i].volume = Mathf.MoveTowards(layers[i].volume, IsHeard(i) ? LayerVolume : 0, FadeSpeed * LayerVolume * Time.unscaledDeltaTime);
+            SoundBank.Song song = session.Campaign.IsEpilogue ? bank.Epilogue : bank.SongOf(session.Campaign.ActIndex);
+            bool isRightSong = playing == song.bed;
+            Fade(bed, isRightSong);
+            Fade(drums, isRightSong && (IsTitle || IsServing));
+            Fade(melody, isRightSong && (IsTitle || session.Campaign.IsEpilogue || HasStreak(MelodyStreak)));
+            Fade(sparkle, isRightSong && (IsTitle || HasStreak(SparkleStreak)));
+            if (!isRightSong && bed.volume <= 0) Begin(song);
         }
 
-        private bool IsHeard(int layer)
+        private bool IsServing => session.Day.Phase == DayPhase.Service && !session.Campaign.IsEpilogue;
+
+        private bool HasStreak(int count) => IsServing && session.Day.Shift.Streak.Count >= count;
+
+        private void Fade(AudioSource layer, bool isHeard)
         {
-            if (session.Campaign.IsEpilogue) return layer == 2;
-            if (session.Day.Phase != DayPhase.Service) return layer == 0;
-            return session.Day.Shift.Streak.Count >= StreakNeeded[layer];
+            float target = isHeard ? LayerVolume * Volume : 0;
+            layer.volume = Mathf.MoveTowards(layer.volume, target, LayerVolume / FadeSeconds * Time.unscaledDeltaTime);
+        }
+
+        /// <summary>All layers start on the same tick of the audio clock, or they would drift apart.</summary>
+        private void Begin(SoundBank.Song song)
+        {
+            playing = song.bed;
+            (bed.clip, drums.clip, melody.clip, sparkle.clip) = (song.bed, song.drums, song.melody, song.sparkle);
+            double start = AudioSettings.dspTime + StartDelay;
+            foreach (AudioSource layer in Layers)
+                if (layer.clip != null) layer.PlayScheduled(start);
         }
     }
 }

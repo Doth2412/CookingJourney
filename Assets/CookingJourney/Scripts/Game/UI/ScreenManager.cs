@@ -9,7 +9,9 @@ namespace CookingJourney.Game
     /// <summary>Decides which window is open. While one is, time stops and the player has no control.</summary>
     public sealed class ScreenManager
     {
+        private readonly VisualElement hud;
         private readonly PlayerController player;
+        private readonly TitleScreen title;
         private readonly ManagementScreen management;
         private readonly LetterScreen letter;
         private readonly PauseScreen pause;
@@ -17,17 +19,30 @@ namespace CookingJourney.Game
         private readonly CreditsScreen credits;
         private readonly GameScreen[] all;
 
-        public ScreenManager(VisualElement root, GameSession session, PlayerController player, GameSettings settings, Action restart)
+        public ScreenManager(VisualElement root, GameServices services, IconSet icons, PlayerController player, GameSettings settings,
+            bool isNewGame, Action restart, Action toTitle)
         {
+            GameSession session = services.Session;
             this.player = player;
-            management = new ManagementScreen(root.Q("management"), session);
-            letter = new LetterScreen(root.Q("letter"));
+            hud = root.Q("hud");
+            pause = new PauseScreen(root.Q("pause"), settings, restart, toTitle);
+            title = new TitleScreen(root.Q("title"), session, isNewGame, pause.OpenAsSettings, restart);
+            management = new ManagementScreen(root.Q("management"), session, icons);
+            letter = new LetterScreen(root.Q("letter"), () => services.Audio.Play(Sound.Paper, player.transform.position));
             ending = new EndingScreen(root.Q("ending"), session.Campaign);
             credits = new CreditsScreen(root.Q("credits"), session, restart);
-            pause = new PauseScreen(root.Q("pause"), settings, restart);
-            all = new GameScreen[] { management, letter, ending, credits, pause };
+            all = new GameScreen[] { title, management, letter, ending, credits, pause };
             foreach (GameScreen screen in all) screen.Toggled += ApplyFocus;
             ApplyFocus();
+        }
+
+        public void OpenTitle(Action whenLeft)
+        {
+            title.Toggled += () =>
+            {
+                if (!title.IsOpen) whenLeft();
+            };
+            title.Open();
         }
 
         public void OpenManagement() => management.Open();
@@ -40,7 +55,7 @@ namespace CookingJourney.Game
         public void HandleCancel()
         {
             GameScreen top = all.LastOrDefault(screen => screen.IsOpen);
-            if (top == null) pause.Open();
+            if (top == null) pause.OpenWhilePlaying();
             else if (top.CanCancel) top.Close();
         }
 
@@ -49,6 +64,7 @@ namespace CookingJourney.Game
             bool isPlaying = !all.Any(screen => screen.IsOpen);
             player.HasControl = isPlaying;
             Time.timeScale = isPlaying ? 1 : 0;
+            hud.EnableInClassList("hidden", !isPlaying);
         }
     }
 }

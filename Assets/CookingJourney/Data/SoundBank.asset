@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8482d4ec0f5abad4ab99479f490d4513, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: CookingJourney.Game::CookingJourney.Game.SoundBank
+  sounds:
+  - {fileID: 8300000, guid: 28f19de55ea53f543abd629608dd0c14, type: 3}
+  - {fileID: 8300000, guid: d3555c410b20c7c4ca8c4cf96cbb4a36, type: 3}
+  - {fileID: 8300000, guid: 51f745028a7c34c4eae9f86b59aff600, type: 3}
+  - {fileID: 8300000, guid: f5a7f71c12b90bd47b415d6808a91252, type: 3}
+  - {fileID: 8300000, guid: de09c208db5a6a744a7ccb804f29c6a1, type: 3}
+  - {fileID: 8300000, guid: c3c22075905561f4cad057f7ff0cc69b, type: 3}
+  - {fileID: 8300000, guid: d5d93b6815c219142ba79e7d3b4f799d, type: 3}
+  - {fileID: 8300000, guid: 3a907a9f3fa9945459d9945c69a02021, type: 3}
+  - {fileID: 8300000, guid: 9d29c925138239f49b67b8b92e489a79, type: 3}
+  - {fileID: 8300000, guid: b09c40a78c50af2469483817dbdf9f5e, type: 3}
+  - {fileID: 8300000, guid: bf29eb36dfafaec4a9e76b56217a114b, type: 3}
+  - {fileID: 8300000, guid: 95c0a0bcc939e584aaa545b4050e300e, type: 3}
+  - {fileID: 8300000, guid: 2adc6c574bb7cb84ea0183aab6c979b1, type: 3}
+  - {fileID: 8300000, guid: 229ddcdb38472d54f9b66c505ee2f16a, type: 3}
+  - {fileID: 8300000, guid: 8aa29ff66fdb13542a29c820eaa92dd5, type: 3}
+  - {fileID: 8300000, guid: 35f170f10985a6042b1d1664d39ceb39, type: 3}
+  - {fileID: 8300000, guid: ec85e39f959cd344fa79689ded343ef0, type: 3}
+  - {fileID: 8300000, guid: aa82e86b46d5c2847ae42639215d1d89, type: 3}
+  - {fileID: 8300000, guid: 7673a940aa71cfa44bb64e09dd3910f6, type: 3}
+  - {fileID: 8300000, guid: 8ff26f09b7f696c429df57008f6dedc7, type: 3}
+  - {fileID: 8300000, guid: 37ed995c5a925a9409b7798140ef2ef9, type: 3}
+  - {fileID: 8300000, guid: 560ebc17205c42940ae79201ceb4b16b, type: 3}
+  - {fileID: 8300000, guid: daf5e4989e37031418f0f88d9af5ec51, type: 3}
+  - {fileID: 8300000, guid: 1beb08631a999f34b92b1918e1d0af7b, type: 3}
+  voices:
+  - customerId: neighbour
+    hello: {fileID: 8300000, guid: eaf9306b25856154cae9d348e080b63a, type: 3}
+    thanks: {fileID: 8300000, guid: daaba16565418b34da78342c73ea7cf9, type: 3}
+    angry: {fileID: 8300000, guid: 074513c05fea18542af6a8c66f68b9c8, type: 3}
+  - customerId: hurried
+    hello: {fileID: 8300000, guid: b6f07fdf88ebe5240833cdfd7eae7ba6, type: 3}
+    thanks: {fileID: 8300000, guid: 610d743433a1f1146810d0d038610410, type: 3}
+    angry: {fileID: 8300000, guid: c213fe32dc44f2e4a862b15e3a630941, type: 3}
+  - customerId: mr-bay
+    hello: {fileID: 8300000, guid: 59c8d0e3c563bc7458222f0bb7dbb791, type: 3}
+    thanks: {fileID: 8300000, guid: 932cff8c0495d104eaa8132a2f36b158, type: 3}
+    angry: {fileID: 8300000, guid: 51f74ec584dda314698bb17a93a73946, type: 3}
+  - customerId: tourists
+    hello: {fileID: 8300000, guid: 82e4ad1a56514924386b018c7fbeef83, type: 3}
+    thanks: {fileID: 8300000, guid: be05298437eeb794cb99f2556b06e916, type: 3}
+    angry: {fileID: 8300000, guid: 6ae9f73dbb2cd434ab0db5d956863f7e, type: 3}
+  - customerId: reviewer
+    hello: {fileID: 8300000, guid: 3a4ac4ff192303b48b76ddd19b9c2819, type: 3}
+    thanks: {fileID: 8300000, guid: a61c9c10efda4424da4a14bd2b999b0c, type: 3}
+    angry: {fileID: 8300000, guid: 5fa1b8cd7f932d9479819443bb05f3fe, type: 3}
+  - customerId: celebrity
+    hello: {fileID: 8300000, guid: 210e2f7328b703640a6c8acda4f77d69, type: 3}
+    thanks: {fileID: 8300000, guid: a9ee647e61a92d047acc52c0beafc724, type: 3}
+    angry: {fileID: 8300000, guid: 1ebe6c8b89e81104daf4c3af2924b538, type: 3}
+  - customerId: robot
+    hello: {fileID: 8300000, guid: 00699e90371414d4cb041ddb55ceab0c, type: 3}
+    thanks: {fileID: 8300000, guid: 3ad4039a13b33e346a76567cbdfe613d, type: 3}
+    angry: {fileID: 8300000, guid: 948afd2f9f2332d4aa63fe733572177a, type: 3}
+  - customerId: alien
+    hello: {fileID: 8300000, guid: f342e46c7155f4b41b8938260b7d4a32, type: 3}
+    thanks: {fileID: 8300000, guid: 47d71476d91d86147ac21f91449ddb03, type: 3}
+    angry: {fileID: 8300000, guid: 30eabeeb68101de49b51f4f0dc000b36, type: 3}
+  - customerId: future-self
+    hello: {fileID: 8300000, guid: c1d4d65046284d34b9fa878ed8026a65, type: 3}
+    thanks: {fileID: 8300000, guid: f223472194e4f404ebe51656ef61dc04, type: 3}
+    angry: {fileID: 8300000, guid: 73c3dd7bf24d4e44db8e1230882657f1, type: 3}
+  songs:
+  - bed: {fileID: 8300000, guid: 93dc29a9e89f3844a94fb03ec43bd368, type: 3}
+    drums: {fileID: 8300000, guid: b9ae58d0684c95940b4f011551f3ac00, type: 3}
+    melody: {fileID: 8300000, guid: a99f6e7cb0192704b80d02fee340e075, type: 3}
+    sparkle: {fileID: 8300000, guid: 5dfb51624be52e446bd7728606880371, type: 3}
+  - bed: {fileID: 8300000, guid: 4f6eed73378e5e8459ab9b625ac530e8, type: 3}
+    drums: {fileID: 8300000, guid: 2ecd5280d0d03c94c943d84d44a31b7d, type: 3}
+    melody: {fileID: 8300000, guid: eecd5058befb690469d4cbb5bb1b6a38, type: 3}
+    sparkle: {fileID: 8300000, guid: 7954b07d2f413bd45a7ea8cfa0b02cc7, type: 3}
+  - bed: {fileID: 8300000, guid: afabe266601bc2f4cbe24a41f4d7e8cf, type: 3}
+    drums: {fileID: 8300000, guid: d5f2521ec0accce4fa81c5b2c4809e74, type: 3}
+    melody: {fileID: 8300000, guid: 8b8661df9ba4bdc45a5e1bc6fd640a07, type: 3}
+    sparkle: {fileID: 8300000, guid: ccb53508c7760204bba6b17f7fb23afb, type: 3}
+  - bed: {fileID: 8300000, guid: add299f9b5fbc8a408140c137acd2a68, type: 3}
+    drums: {fileID: 8300000, guid: 02598e46456ff784793af041f132c6ea, type: 3}
+    melody: {fileID: 8300000, guid: 5cccd5a49134508409b0b04484b08600, type: 3}
+    sparkle: {fileID: 8300000, guid: eb81094a04720954db921979ada575cb, type: 3}
+  - bed: {fileID: 8300000, guid: de082a0f4c9192f4e9fa3748eea9bbb2, type: 3}
+    drums: {fileID: 0}
+    melody: {fileID: 8300000, guid: 334467564dd57544299e4bfcabfc0489, type: 3}
+    sparkle: {fileID: 0}

@@ -87,7 +87,7 @@ namespace CookingJourney.Game
             Order.ChaseOffFan();
             Vector3 position = fans.RemoveLast();
             Services.Juice.Burst(position + Vector3.up * 0.5f, Color.white, 10);
-            Services.Audio.Play(Sound.Refuse, position);
+            Services.Audio.Play(Sound.Chase, position);
         }
 
         private void GoTo(Vector3 point)
