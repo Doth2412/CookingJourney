@@ -408,9 +408,9 @@ Chỉnh FOV, độ nhạy, tắt rung lắc camera, bật vòng báo chín, màu
 
 ## 13. Hình và tiếng
 
-- **Hình [Đề xuất]:** low-poly hoạt hình, khối tròn, màu phẳng, một bảng màu chung. Đồ ăn rực hơn mọi thứ xung quanh. Bản đầu dùng khối hộp.
-- **Tiếng:** bạn tự thu, CC0 lấp chỗ thiếu. Tiếng xèo đổi theo độ chín, vì đó là thông tin chơi game chứ không chỉ trang trí.
-- **Nhạc:** thêm lớp nhạc cụ khi chuỗi hoàn hảo tăng.
+- **Hình:** low-poly hoạt hình, khối tròn, màu phẳng, một bảng màu chung. Đồ ăn rực hơn mọi thứ xung quanh. Mọi model làm bằng script Blender trong `ArtSource`, hình trong UI chụp từ chính các model đó.
+- **Tiếng:** tạo bằng script trong `ArtSource`. Bạn thu tiếng thật thì ghi đè file cùng tên trong `Assets/CookingJourney/Audio`. Tiếng xèo đổi theo độ chín, vì đó là thông tin chơi game chứ không chỉ trang trí.
+- **Nhạc:** mỗi chặng một bài, đoạn kết một bài riêng. Thêm lớp nhạc cụ khi chuỗi hoàn hảo tăng.
 
 ---
 
@@ -454,7 +454,7 @@ Súng patty của chặng 3 có thể thử sớm bằng khối hộp ngay sau M
 
 ## 17. Bản đang chơi được
 
-Cả bốn chặng, kết thúc và chế độ vô tận đã có, chạy trong scene `Kitchen`. Hình vẫn là khối hộp, tiếng và nhạc tạo bằng code. Bảng này ghi chỗ làm khác các mục trên và lý do. Chơi thử thấy cách cũ hay hơn thì đổi lại.
+Cả bốn chặng, kết thúc và chế độ vô tận đã có, chạy trong scene `Kitchen`. Model, tiếng, nhạc và giao diện đều đã làm xong một lượt, theo mục 13. Mỗi chặng là hai prefab trong `Prefabs/Acts`: căn nhà (chặng sau đập bỏ) và phần bếp thêm vào (giữ mãi). Bảng này ghi chỗ làm khác các mục trên và lý do. Chơi thử thấy cách cũ hay hơn thì đổi lại.
 
 ### Số liệu thật
 
@@ -473,7 +473,7 @@ Con bot trong `CampaignTests` chơi trọn game trong 49 / 41 / 39 ngày ở ba 
 | Mục | Tài liệu | Bản hiện tại | Vì sao |
 |---|---|---|---|
 | 3 | Giữ Tab xem order | 5 phiếu gấp nhất luôn hiện bên trái | Lúc nướng thịt bạn quay lưng với khách |
-| 3 | Thứ đang nhìn có viền sáng | Tâm ngắm to lên và có dòng chữ | Viền sáng làm cùng model |
+| 3 | Thứ đang nhìn có viền sáng | Tâm ngắm to lên và có dòng chữ | Tâm ngắm đủ rõ, và viền sáng tốn thêm một lượt vẽ |
 | 3 | Chỉ chuột trái, chuột phải | Thêm giữ **E** để nêm, phím **1–4** hoặc lăn chuột để đổi công cụ | Từ chặng 3 có nhiều công cụ |
 | 3, 10 | Kê bếp bằng R | Bỏ. Bếp tự mở rộng theo chặng, chỗ cũ đứng yên | Tay nhớ chỗ, không phải học lại |
 | 4.3 | Phô mai chảy trên chảo | Phô mai là một lớp như rau | Thử nhịp cơ bản trước |
@@ -482,13 +482,13 @@ Con bot trong `CampaignTests` chơi trọn game trong 49 / 41 / 39 ngày ở ba 
 | 5.1 | Xếp hàng rồi mới gọi món | Khách tới chỗ trống là gọi món ngay | Thấy hết order để tự sắp thứ tự nấu |
 | 2, 5.1 | Khách tới rải đều trong 4 phút | Quán vắng dưới 2 khách thì khách kế tới sau 4 giây. Hết khách thì đóng cửa luôn | Nấu nhanh không phải đứng chờ |
 | 5.1 | Bấm nhặt tiền | Tiền tự vào ví, có số bay lên | Bớt một việc vặt |
-| 5.1 | Kiên nhẫn qua dáng người | Thanh kiên nhẫn và màu viền phiếu | Dáng người làm cùng model |
+| 5.1 | Kiên nhẫn qua dáng người | Dáng người, kèm thanh kiên nhẫn và màu viền phiếu | Lúc quay lưng nướng thịt vẫn biết |
 | 6 | Menu và giá ở bảng phấn | Mọi thứ ở máy tính | Một chỗ, đỡ chạy |
 | 6.3 | Giao gấp sau 10 giây | Có ngay, giá gấp ba | Đỡ phải chờ |
 | 6.4 | Bò tăng giá, thanh tra phạt món hỏng | Mọi nguyên liệu tăng giá, thanh tra không phạt | Gọn luật |
 | 10 | Tàu đệm chạy vòng ở chặng 4 | Chưa có. Ném, bắn, hút thay cho việc đi | Chưa rõ có cần không |
 | 11 | Máy làm việc vặt trước | Máy làm món luôn, vì không có việc vặt nào | Xem hai dòng về mục 5.1 |
 | 12 | Có tiếng Anh | Chỉ tiếng Việt, một phần chữ còn nằm trong code | Tách ra trước khi dịch |
-| 12 | Vòng báo chín, màu cho người mù màu, đổi phím | Chưa có. Đã có FOV, độ nhạy, âm lượng, tắt rung, khách kiên nhẫn hơn | Làm sau |
+| 12 | Vòng báo chín, màu cho người mù màu, đổi phím | Chưa có. Đã có FOV, độ nhạy, âm lượng, âm lượng nhạc, toàn màn hình, tắt rung, khách kiên nhẫn hơn | Làm sau |
 
-**Chờ bạn:** chơi thử để biết nhịp có vui không, thu tiếng thật, và chọn cách làm model.
+**Chờ bạn:** chơi thử để biết nhịp có vui không, và nghe thử tiếng với nhạc. Claude không nghe được, chỉ đo được độ to, cao độ và chỗ nối vòng lặp.
