@@ -8,6 +8,7 @@
             <ui:Label name="money" class="hud-shadow" />
             <ui:Label name="debt" class="hud-shadow" />
             <ui:Label name="streak" class="hud-shadow" />
+            <ui:Label name="fps" class="hud-shadow" />
         </ui:VisualElement>
         <ui:Label name="clock" class="hud-shadow" />
         <ui:Label name="objective" class="hud-shadow" />
@@ -76,6 +77,8 @@
             <ui:Slider name="volume" low-value="0" high-value="1" />
             <ui:Toggle name="shake" text="Rung màn hình" />
             <ui:Toggle name="relaxed" text="Khách kiên nhẫn hơn (từ ca sau)" />
+            <ui:Toggle name="vsync" text="Đồng bộ với màn hình (VSync)" />
+            <ui:Toggle name="show-fps" text="Hiện FPS" />
             <ui:Button name="resume" text="Chơi tiếp" />
             <ui:Button name="restart" text="Chơi lại từ đầu" class="choice" />
             <ui:Button name="quit" text="Thoát game" class="choice" />

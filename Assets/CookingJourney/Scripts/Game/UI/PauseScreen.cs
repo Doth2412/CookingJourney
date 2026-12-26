@@ -13,6 +13,8 @@ namespace CookingJourney.Game
             Bind(Root.Q<Slider>("volume"), settings.Volume, value => settings.Volume = value);
             Bind(Root.Q<Toggle>("shake"), settings.IsShakeEnabled, value => settings.IsShakeEnabled = value);
             Bind(Root.Q<Toggle>("relaxed"), settings.IsRelaxed, value => settings.IsRelaxed = value);
+            Bind(Root.Q<Toggle>("vsync"), settings.IsFrameRateSynced, value => settings.IsFrameRateSynced = value);
+            Bind(Root.Q<Toggle>("show-fps"), settings.IsFrameRateShown, value => settings.IsFrameRateShown = value);
             Root.Q<Button>("resume").clicked += Close;
             Root.Q<Button>("quit").clicked += Application.Quit;
             BindRestart(Root.Q<Button>("restart"), restart);

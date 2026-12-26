@@ -8,6 +8,7 @@ namespace CookingJourney.Game
     /// <summary>Everything drawn on top of the kitchen while playing.</summary>
     public sealed class Hud
     {
+        private const float TextSeconds = 0.1f;
         private const int PopupMilliseconds = 1200;
         private const long SubtitleMilliseconds = 5000;
         private const string RegularId = "mr-bay";
@@ -15,6 +16,8 @@ namespace CookingJourney.Game
         private readonly GameSession session;
         private readonly PlayerInteractor interactor;
         private readonly Camera camera;
+        private readonly GameSettings settings;
+        private readonly FrameRateMeter frameRate = new FrameRateMeter();
         private readonly OrderDisplay orders;
         private readonly VisualElement popups;
         private readonly VisualElement crosshair;
@@ -27,14 +30,17 @@ namespace CookingJourney.Game
         private readonly Label objective;
         private readonly Label prompt;
         private readonly Label tools;
+        private readonly Label fps;
         private readonly Label subtitle;
         private IVisualElementScheduledItem subtitleEnd;
+        private float nextTextTime;
 
-        public Hud(VisualElement root, GameServices services, CustomerLine line, PlayerInteractor interactor, Camera camera)
+        public Hud(VisualElement root, GameServices services, CustomerLine line, PlayerInteractor interactor, Camera camera, GameSettings settings)
         {
             session = services.Session;
             this.interactor = interactor;
             this.camera = camera;
+            this.settings = settings;
             orders = new OrderDisplay(root, line, services.Food, camera);
             popups = root.Q("popups");
             crosshair = root.Q("crosshair");
@@ -47,21 +53,32 @@ namespace CookingJourney.Game
             objective = root.Q<Label>("objective");
             prompt = root.Q<Label>("prompt");
             tools = root.Q<Label>("tools");
+            fps = root.Q<Label>("fps");
             subtitle = root.Q<Label>("subtitle");
             line.Served += OnServed;
         }
 
         public void Refresh()
         {
-            money.text = session.Campaign.IsEpilogue ? "" : MoneyFormat.Format(session.Wallet.Balance);
-            debt.text = session.Campaign.IsEpilogue ? "" : $"Nợ {MoneyFormat.Format(session.Debt.Remaining)}";
+            frameRate.Tick(Time.unscaledDeltaTime);
             prompt.text = interactor.Prompt ?? "";
             crosshair.EnableInClassList("active", interactor.Prompt != null);
             seasoning.visible = interactor.SeasonProgress > 0;
             seasoningFill.style.width = Length.Percent(interactor.SeasonProgress * 100);
-            tools.text = DescribeTools();
-            RefreshDay(session.Day);
             orders.Refresh();
+            RefreshTexts();
+        }
+
+        /// <summary>Nobody reads these faster, and building them every frame feeds the garbage collector.</summary>
+        private void RefreshTexts()
+        {
+            if (Time.unscaledTime < nextTextTime) return;
+            nextTextTime = Time.unscaledTime + TextSeconds;
+            money.text = session.Campaign.IsEpilogue ? "" : MoneyFormat.Format(session.Wallet.Balance);
+            debt.text = session.Campaign.IsEpilogue ? "" : $"Nợ {MoneyFormat.Format(session.Debt.Remaining)}";
+            tools.text = DescribeTools();
+            fps.text = settings.IsFrameRateShown ? frameRate.Text : "";
+            RefreshDay(session.Day);
         }
 
         public void ShowSubtitle(string text)
@@ -107,7 +124,7 @@ namespace CookingJourney.Game
                 case DayPhase.Prep: return $"{session.Campaign.Act.Tutorial}\nRung chuông khi sẵn sàng.";
                 default:
                     if (!day.Machines.HasPower) return "Cúp điện! Máy móc nghỉ";
-                    return day.Shift.IsAcceptingCustomers ? "" : "Hết giờ nhận khách, phục vụ nốt!";
+                    return day.Shift.IsAcceptingCustomers ? "" : "Khách cuối rồi, phục vụ nốt!";
             }
         }
 

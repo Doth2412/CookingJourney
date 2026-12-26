@@ -52,8 +52,7 @@ namespace CookingJourney.Game
             if (isJammed && !wasJammed) Services.Audio.Play(Sound.Break, transform.position);
             wasJammed = isJammed;
 
-            ParticleSystem.EmissionModule emission = smoke.emission;
-            emission.rateOverTime = isJammed ? SmokePerSecond : 0;
+            smoke.SetRate(isJammed ? SmokePerSecond : 0);
             bool isWorking = machine != null && !machine.IsIdle && !isJammed && Session.Day.Machines.HasPower;
             float wobble = isWorking ? Mathf.Sin(Time.time * 22) * 0.03f : 0;
             model.localScale = new Vector3(1 - wobble, 1 + wobble, 1 - wobble);

@@ -172,6 +172,7 @@ namespace CookingJourney.Editor
         {
             ParticleSystem smoke = Particles(Point(parent, "Smoke", position).gameObject);
             ParticleSystem.MainModule main = smoke.main;
+            main.playOnAwake = false;
             main.startLifetime = 1.1f;
             main.startSpeed = 0.5f;
             main.startSize = puffSize;
@@ -193,13 +194,15 @@ namespace CookingJourney.Editor
             var particles = target.AddComponent<ParticleSystem>();
             ParticleSystem.MainModule main = particles.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 3000;
+            main.maxParticles = 1000;
             ParticleSystem.EmissionModule emission = particles.emission;
             emission.rateOverTime = 0;
             var renderer = particles.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Mesh;
             renderer.mesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
             renderer.sharedMaterial = Assets.Smoke;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
             return particles;
         }
     }

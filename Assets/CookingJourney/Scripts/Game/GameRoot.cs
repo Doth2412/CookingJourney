@@ -68,7 +68,7 @@ namespace CookingJourney.Game
         {
             var settings = new GameSettings(player, playerCamera, juice, Session.Day);
             VisualElement root = document.rootVisualElement;
-            hud = new Hud(root.Q("hud"), services, customers, interactor, playerCamera);
+            hud = new Hud(root.Q("hud"), services, customers, interactor, playerCamera, settings);
             screens = new ScreenManager(root, Session, player, settings, Restart);
             computer.Opened += screens.OpenManagement;
             Session.Day.PhaseChanged += OnPhaseChanged;

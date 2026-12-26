@@ -64,3 +64,4 @@ Button:disabled { opacity: 0.45; }
 .credits-back { background-color: rgba(20, 14, 10, 0.92); }
 Toggle { margin: 6px 0; }
 Toggle Label { font-size: 22px; }
+#fps { font-size: 18px; }

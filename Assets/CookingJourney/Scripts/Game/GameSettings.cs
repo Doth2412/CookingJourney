@@ -27,6 +27,8 @@ namespace CookingJourney.Game
         public float Volume { get => Read("volume", 0.8f); set => Write("volume", value); }
         public bool IsShakeEnabled { get => Read("shake", 1) > 0; set => Write("shake", value ? 1 : 0); }
         public bool IsRelaxed { get => Read("relaxed", 0) > 0; set => Write("relaxed", value ? 1 : 0); }
+        public bool IsFrameRateShown { get => Read("show-fps", 0) > 0; set => Write("show-fps", value ? 1 : 0); }
+        public bool IsFrameRateSynced { get => Read("vsync", 1) > 0; set => Write("vsync", value ? 1 : 0); }
 
         private static float Read(string key, float fallback) => PlayerPrefs.GetFloat(key, fallback);
 
@@ -43,6 +45,14 @@ namespace CookingJourney.Game
             AudioListener.volume = Volume;
             juice.IsShakeEnabled = IsShakeEnabled;
             day.PatienceSetting = IsRelaxed ? RelaxedPatience : 1;
+            ApplyFrameRate();
+        }
+
+        /// <summary>One frame per screen refresh. The editor ignores vsync, so it also needs the frame limit.</summary>
+        private void ApplyFrameRate()
+        {
+            QualitySettings.vSyncCount = IsFrameRateSynced ? 1 : 0;
+            Application.targetFrameRate = IsFrameRateSynced ? Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value) : -1;
         }
     }
 }

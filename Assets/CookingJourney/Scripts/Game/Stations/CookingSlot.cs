@@ -132,8 +132,7 @@ namespace CookingJourney.Game
 
         private void SetSmoke(float rate, Color color)
         {
-            ParticleSystem.EmissionModule emission = smoke.emission;
-            emission.rateOverTime = rate;
+            smoke.SetRate(rate);
             ParticleSystem.MainModule main = smoke.main;
             if (rate > 0) main.startColor = color;
         }
