@@ -1,0 +1,41 @@
+# CookingJourney
+
+First-person incremental burger restaurant. Unity 6.7 (6000.7.1f1), URP, PC.
+The design is in `docs/design/game-design.md` (Vietnamese). Section 17 lists where the build differs from it.
+Unity API notes for this version are in `docs/engine-reference/`.
+
+## Code layout (`Assets/CookingJourney/`)
+
+| Assembly | Folder | Holds |
+|---|---|---|
+| `CookingJourney.Core` | `Scripts/Core` | All game rules in plain C#. It cannot reference UnityEngine |
+| `CookingJourney.Game` | `Scripts/Game` | MonoBehaviours and UI. They show the rules and pass input to them |
+| `CookingJourney.Editor` | `Scripts/Editor` | Builds the grey-box scene |
+
+Dependencies only go up this table: Editor → Game → Core.
+
+- `GameSession` connects the rules for one save. `GameRoot` connects the scene to the session.
+- Stations get what they need through `Interactable.Construct(GameServices)`. No singletons and no static state.
+- Rules raise events (`Changed`, `PhaseChanged`, `OrderPlaced`). Views listen. Rules never call views.
+
+## How to add things
+
+- **Ingredient, dish, upgrade, customer or forecast:** add an entry in `ActOneContent`. An ingredient also needs a `FoodLook` entry (`KitchenAssets`) and a crate (`KitchenSceneBuilder`).
+- **New upgrade effect:** add a method to `Effects` and a value to `RestaurantStats`.
+- **New thing to click:** derive from `Interactable`.
+- **Management section:** derive from `ManagementPanel`.
+- **Kitchen layout:** edit `KitchenSceneBuilder`, then run the menu item **Cooking Journey > Rebuild Kitchen Scene**. Rebuilding replaces the scene, so changes made by hand in it are lost.
+
+## Rules
+
+- C# 9. Small classes with one responsibility. Names say what things do; comments only say why.
+- Put a rule in Core with an EditMode test. Put a scene interaction in Game with a PlayMode test.
+- Input System only. The old `Input` class throws.
+- Domain reload is off in Play mode, so avoid static state. If it is needed, mark it `[AutoStaticsCleanup]`.
+- Player-facing text is Vietnamese.
+
+## Tests
+
+Run them in Window > General > Test Runner.
+EditMode covers the rules, including a bot that finishes act one.
+PlayMode loads the Kitchen scene: a bot plays a whole day, and a virtual mouse cooks and serves a burger.
