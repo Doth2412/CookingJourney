@@ -1,16 +1,39 @@
-# Unity 6.3 — UI Module Reference
+# Unity 6.7 — UI Module Reference
 
-**Last verified:** 2026-02-13
-**Knowledge Gap:** Unity 6 UI Toolkit is production-ready for runtime UI
+**Last verified:** 2026-12-27 against 6000.7.1f1
+**Installed:** UI Toolkit (built in) and uGUI 2.7.0
 
 ---
 
-## Overview
+## Which system
 
-Unity 6 UI systems:
-- **UI Toolkit** (RECOMMENDED): Modern, performant, HTML/CSS-like (production-ready in Unity 6)
-- **UGUI (Canvas)**: Legacy system, still supported but not recommended for new projects
-- **IMGUI**: Editor-only, deprecated for runtime UI
+| Need | UI Toolkit | uGUI |
+|------|-----------|------|
+| Menus, HUD, lists | Yes, with styling and data binding | Yes |
+| World-space UI | Yes | Yes |
+| World-space UI affected by lights | No | Yes |
+| 3D objects inside the UI | No | Yes |
+| Custom gamepad navigation order in the Inspector | No | Yes |
+| Animation Clips and Timeline | Yes | Yes |
+| Transitions, filters, SVG | Yes | No |
+
+Both are supported. uGUI is **not** deprecated. Use one system per screen.
+IMGUI is not recommended for new projects.
+
+### Changes to know
+
+- `UxmlFactory` and `UxmlTraits` are removed. Custom controls use attributes:
+
+```csharp
+[UxmlElement]
+public partial class OrderCard : VisualElement {
+    [UxmlAttribute] public string dish { get; set; }
+}
+```
+
+- Theme style sheets now override built-in styles regardless of specificity (6.7).
+- `VisualElement.transform` is obsolete. Use `style.translate`, `rotate`, `scale`.
+- World space: set `Render Mode` to World Space in Panel Settings.
 
 ---
 
@@ -191,9 +214,9 @@ void CreateUI() {
 
 ---
 
-## UGUI (Legacy Canvas UI)
+## uGUI (Canvas)
 
-### Basic Setup (Still Works in Unity 6)
+### Basic Setup
 
 ```csharp
 // GameObject > UI > Canvas (creates Canvas, EventSystem)
@@ -216,7 +239,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro; // TextMeshPro
 
-public class LegacyUI : MonoBehaviour {
+public class CanvasUI : MonoBehaviour {
     public TextMeshProUGUI scoreText;
     public Button playButton;
     public Slider volumeSlider;
@@ -308,18 +331,26 @@ tmpText.color = Color.white;
 
 ---
 
-## Performance (UI Toolkit vs UGUI)
+## Data Binding (UI Toolkit)
 
-### UI Toolkit Advantages
-- ✅ Faster rendering (retained mode)
-- ✅ Better for complex UIs with many elements
-- ✅ Easier styling (CSS-like)
-- ✅ Better for dynamic UIs
+```csharp
+public class HudModel : INotifyBindablePropertyChanged {
+    public event System.EventHandler<BindablePropertyChangedEventArgs> propertyChanged;
+    int coins;
 
-### UGUI Advantages
-- ✅ More mature, widely documented
-- ✅ Better integration with Unity Editor
-- ✅ Easier for beginners
+    [Unity.Properties.CreateProperty]
+    public int Coins {
+        get => coins;
+        set {
+            if (coins == value) return;
+            coins = value;
+            propertyChanged?.Invoke(this, new BindablePropertyChangedEventArgs(nameof(Coins)));
+        }
+    }
+}
+```
+
+Set `root.dataSource = model` and bind `Coins` in UI Builder.
 
 ---
 
@@ -344,18 +375,21 @@ void UpdateHealth(float percent) {
 
 ---
 
-### Fade In/Out (UI Toolkit)
+### Fade (UI Toolkit)
+
+Use a USS transition and toggle a class. No coroutine is needed.
+
+```css
+.panel { opacity: 1; transition: opacity 0.3s; }
+.panel--hidden { opacity: 0; }
+```
 
 ```csharp
-IEnumerator FadeIn(VisualElement element, float duration) {
-    float elapsed = 0f;
-    while (elapsed < duration) {
-        elapsed += Time.deltaTime;
-        element.style.opacity = Mathf.Lerp(0f, 1f, elapsed / duration);
-        yield return null;
-    }
-}
+panel.EnableInClassList("panel--hidden", hidden);
 ```
+
+An element with opacity 0 still receives clicks. Set `pickingMode` to `Ignore` or
+`style.display` to `None` when it is hidden.
 
 ---
 
@@ -372,6 +406,6 @@ IEnumerator FadeIn(VisualElement element, float duration) {
 ---
 
 ## Sources
-- https://docs.unity3d.com/6000.0/Documentation/Manual/UIElements.html
-- https://docs.unity3d.com/Packages/com.unity.ui@2.0/manual/index.html
-- https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/index.html
+- https://docs.unity3d.com/6000.7/Documentation/Manual/UIElements.html
+- Offline manual: `UI-system-compare.html`, `UpgradeGuideUnity66.html`, `UpgradeGuideUnity67.html`
+- https://docs.unity3d.com/Packages/com.unity.ugui@2.7/manual/index.html

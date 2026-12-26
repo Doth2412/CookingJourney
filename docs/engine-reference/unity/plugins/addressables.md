@@ -1,8 +1,22 @@
-# Unity 6.3 — Addressables
+# Unity 6.7 — Addressables
 
-**Last verified:** 2026-02-13
-**Status:** Production-Ready
-**Package:** `com.unity.addressables` (Package Manager)
+**Last verified:** 2026-12-27 against 6000.7.1f1
+**Package:** `com.unity.addressables` 4.2.0. **Not installed in this project.**
+
+---
+
+## Await and failures (4.x)
+
+- `await handle;` or `await handle.ToAwaitable(this)` returns the result and
+  **throws** `AsyncOperationHandleException` on failure.
+- `await handle.Task` does **not** throw. Check `handle.Status` afterwards.
+- `ToAwaitable(this)` also releases the handle when the component is destroyed. Do
+  not release it a second time.
+- An awaitable can be awaited once. For several consumers, use `handle.Completed`.
+- There are no `TryLoad` methods.
+
+Version 4 can also build **content directories** instead of AssetBundles, chosen by
+the group's schema.
 
 ---
 
@@ -28,7 +42,7 @@ with async loading, remote content delivery, and better memory control.
 
 ### Install via Package Manager
 
-1. `Window > Package Manager`
+1. `Window > Package Management > Package Manager`
 2. Unity Registry > Search "Addressables"
 3. Install `Addressables`
 
@@ -68,7 +82,9 @@ with async loading, remote content delivery, and better memory control.
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 
-AddressableAssetSettings.AddAssetEntry(guid, "MyAssetKey", "Default Local Group");
+var settings = AddressableAssetSettingsDefaultObject.Settings;
+var entry = settings.CreateOrMoveEntry(guid, settings.DefaultGroup);
+entry.address = "MyAssetKey";
 #endif
 ```
 
@@ -92,20 +108,20 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
 public class AssetLoader : MonoBehaviour {
+    AsyncOperationHandle<GameObject> handle;
+
     async void Start() {
-        // ✅ Load asset asynchronously
-        AsyncOperationHandle<GameObject> handle = Addressables.LoadAssetAsync<GameObject>("Enemies/Goblin");
+        handle = Addressables.LoadAssetAsync<GameObject>("Enemies/Goblin");
         await handle.Task;
+        if (this == null) return; // destroyed while loading
 
-        if (handle.Status == AsyncOperationStatus.Succeeded) {
-            GameObject prefab = handle.Result;
-            Instantiate(prefab);
-        } else {
-            Debug.LogError("Failed to load asset");
-        }
+        if (handle.Status == AsyncOperationStatus.Succeeded) Instantiate(handle.Result);
+        else Debug.LogError("Failed to load asset");
+    }
 
-        // ⚠️ IMPORTANT: Release when done
-        Addressables.Release(handle);
+    // Release only when the instances are gone too, or they lose their meshes and textures
+    void OnDestroy() {
+        if (handle.IsValid()) Addressables.Release(handle);
     }
 }
 ```
@@ -168,14 +184,14 @@ Addressables.LoadAssetsAsync<GameObject>("Level1", null);
 
 ### Setup Remote Groups
 
-1. Create new group: `Window > Addressables > Groups > Create New Group > Packed Assets`
+1. Create new group: `Window > Asset Management > Addressables > Groups > New > Packed Assets`
 2. Group Settings:
    - **Build Path**: `ServerData/[BuildTarget]`
-   - **Load Path**: `http://yourcdn.com/content/[BuildTarget]`
+   - **Load Path**: `https://yourcdn.com/content/[BuildTarget]`
 
 ### Build Remote Content
 
-1. `Window > Asset Management > Addressables > Build > New Build > Default Build Script`
+1. In the Groups window: `Build > New Build > Default Build Script`
 2. Upload `ServerData/` folder to CDN
 3. Game loads assets from remote server
 
@@ -287,12 +303,12 @@ async void LoadScene() {
 Dictionary<string, AsyncOperationHandle<GameObject>> loadedAssets = new();
 
 async Task<GameObject> GetAsset(string key) {
-    if (!loadedAssets.ContainsKey(key)) {
-        var handle = Addressables.LoadAssetAsync<GameObject>(key);
-        await handle.Task;
+    // Store the handle before awaiting, so two callers do not start two loads
+    if (!loadedAssets.TryGetValue(key, out var handle)) {
+        handle = Addressables.LoadAssetAsync<GameObject>(key);
         loadedAssets[key] = handle;
     }
-    return loadedAssets[key].Result;
+    return await handle.Task;
 }
 ```
 
@@ -343,20 +359,13 @@ async void CheckForUpdates() {
 
 ## Debugging
 
-### Addressables Event Viewer
+The Event Viewer was removed. Use:
 
-`Window > Asset Management > Addressables > Event Viewer`
-
-- Shows all load/release operations
-- Memory usage per asset
-- Reference counts
-
-### Addressables Profiler
-
-`Window > Asset Management > Addressables > Profiler`
-
-- Real-time asset usage
-- Bundle loading stats
+- The **Addressable Assets** module in `Window > Analysis > Profiler`: loaded assets
+  and reference counts
+- `Window > Asset Management > Addressables > Report`: bundle contents, sizes and
+  duplicates
+- `Window > Asset Management > Addressables > Analyze`: rule-based checks
 
 ---
 
@@ -368,7 +377,7 @@ GameObject prefab = Resources.Load<GameObject>("Enemies/Goblin");
 
 // ✅ NEW: Addressables (async, non-blocking) — keep the handle so it can be released
 AsyncOperationHandle<GameObject> handle = Addressables.LoadAssetAsync<GameObject>("Enemies/Goblin");
-GameObject prefab = await handle.Task;
+GameObject loaded = await handle.Task; // inside an async method
 // ... when the asset is no longer needed:
 Addressables.Release(handle);
 ```
@@ -376,5 +385,5 @@ Addressables.Release(handle);
 ---
 
 ## Sources
-- https://docs.unity3d.com/Packages/com.unity.addressables@2.0/manual/index.html
+- https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/index.html
 - https://learn.unity.com/tutorial/addressables

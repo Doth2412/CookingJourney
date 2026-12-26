@@ -1,154 +1,62 @@
-# Unity 6.3 LTS — Breaking Changes
+# Unity 6.7 LTS — Breaking Changes
 
-**Last verified:** 2026-02-13
+**Last verified:** 2026-12-27 against 6000.7.1f1
 
-This document tracks breaking API changes and behavioral differences between Unity 2022 LTS
-(likely in model training) and Unity 6.3 LTS (current version). Organized by risk level.
+What stops working when code or habits come from an older version.
 
-## HIGH RISK — Will Break Existing Code
+## Compile errors
 
-### Entities/DOTS API Complete Overhaul
-**Versions:** Entities 1.0+ (Unity 6.0+)
+| Area | Fails in 6.7 | Use | Since |
+|------|--------------|-----|-------|
+| Objects | `GetInstanceID()`, storing ids as `int` | `GetEntityId()`, `EntityId` (8 bytes, never cast to `int`) | 6.5 |
+| URP | `ScriptableRenderPass.Execute(...)` override | `RecordRenderGraph(...)` | 6.4 |
+| URP | `renderer.cameraColorTargetHandle` | `frameData.Get<UniversalResourceData>().activeColorTexture` | 6.4 |
+| UI Toolkit | `UxmlFactory`, `UxmlTraits` | `[UxmlElement]` on a `partial` class, `[UxmlAttribute]` | 6.6 |
+| Physics | `PhysicMaterial` | `PhysicsMaterial` | 6.x |
+| TextMesh Pro | `enableWordWrapping` | `textWrappingMode` | 6.x |
+| Audio | `AudioClip.isReadyToPlay`, `AudioSettings.SetDSPBufferSize` | `loadState`, `AudioSettings.Reset` | 6.7 |
+| Playables | `SetDelay`, `GetDelay` | A custom `PlayableBehaviour` that handles the delay | 6.7 |
+| Entities | `Entities.ForEach`, `Job.WithCode`, `IAspect` | `SystemAPI.Query`, `IJobEntity`, `IJob` | 6.5 |
+| Entities | Class `IComponentData`, `GetComponentObject`, `SystemAPI.ManagedAPI` | Struct components with `UnityObjectRef<T>` | 6.7 |
+| Entities | `EntityCommandBuffer` with `PlaybackPolicy` | One buffer, one playback | 6.7 |
+| Netcode | `RequireOwnership` on RPCs | `InvokePermission` | 3.x |
 
-```csharp
-// ❌ OLD (pre-Unity 6, GameObjectEntity pattern)
-public class HealthComponent : ComponentData {
-    public float Value;
-}
+## Behavior changes
 
-// ✅ NEW (Unity 6+, IComponentData)
-public struct HealthComponent : IComponentData {
-    public float Value;
-}
+- **Play mode without domain reload.** The default, and this project's setting.
+  Static state persists between Play sessions unless it is reset.
+- **Theme style sheets (6.7).** TSS selectors now override Unity's built-in UI
+  Toolkit styles regardless of specificity.
+- **`OnDisable` (6.4).** Now called correctly on descendants when a GameObject is
+  destroyed. Remove any workaround that called it by hand.
+- **Batching (6.6).** Dynamic batching is gone. Use the SRP Batcher, GPU Resident
+  Drawer, GPU instancing or static batching.
+- **Editor log (6.5).** Written to `Logs/Editor.log` inside the project.
+- **Diagnostics (6.7).** Projects linked to Unity Cloud collect diagnostic data by
+  default. Set it per build profile.
+- **Package policy (6.7).** Unity creates `ProjectSettings/PackageManager.policy`
+  and says to commit it.
 
-// ❌ OLD: ComponentSystem
-public class DamageSystem : ComponentSystem { }
+## Deprecated, still works
 
-// ✅ NEW: ISystem (unmanaged, Burst-compatible)
-public partial struct DamageSystem : ISystem {
-    public void OnCreate(ref SystemState state) { }
-    public void OnUpdate(ref SystemState state) { }
-}
-```
+- Built-In Render Pipeline: supported through the 6.7 LTS lifecycle.
+- Baked occlusion culling: its window is hidden in projects created in 6.7. Use
+  GPU occlusion culling with the GPU Resident Drawer.
+- Enlighten Realtime GI (URP replacement: Surface Cache GI) and the Progressive
+  CPU Lightmapper.
+- `DEVELOPMENT_BUILD` and `UNITY_64`: removed in 6.8. See `deprecated-apis.md`.
+- Entities Hierarchy window: use the standard Hierarchy window.
 
-**Migration:** Follow Unity's ECS migration guide. Major architectural changes required.
+## Not deprecated (common mistakes)
 
----
+- **uGUI** and the **built-in Particle System** are both supported.
+- **WebGL2** is still the default web graphics API. WebGPU left experimental
+  status but must be enabled.
+- **`Physics.defaultSolverIterations`** is still 6.
 
-### Input System — Legacy Input Deprecated
-**Versions:** Unity 6.0+
+## Platform minimums
 
-```csharp
-// ❌ OLD: Input class (deprecated)
-if (Input.GetKeyDown(KeyCode.Space)) { }
+Android 8.0 (API 26) with OpenGL ES 3.1 or Vulkan; no x86-64. iOS and tvOS 16.
 
-// ✅ NEW: Input System package
-using UnityEngine.InputSystem;
-if (Keyboard.current.spaceKey.wasPressedThisFrame) { }
-```
-
-**Migration:** Install Input System package, replace all `Input.*` calls with new API.
-
----
-
-### URP/HDRP Renderer Feature API Changes
-**Versions:** Unity 6.0+
-
-```csharp
-// ❌ OLD: ScriptableRenderPass.Execute signature
-public override void Execute(ScriptableRenderContext context, ref RenderingData data)
-
-// ✅ NEW: Uses RenderGraph API
-public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
-```
-
-**Migration:** Update custom render passes to use RenderGraph API.
-
----
-
-## MEDIUM RISK — Behavioral Changes
-
-### Addressables — Asset Loading Returns
-**Versions:** Unity 6.2+
-
-Asset loading failures now throw exceptions by default instead of returning null.
-Add proper exception handling or use `TryLoad` variants.
-
-```csharp
-// ❌ OLD: Silent null on failure
-var handle = Addressables.LoadAssetAsync<Sprite>("key");
-var sprite = handle.Result; // null if failed
-
-// ✅ NEW: Throws on failure, use try/catch or TryLoad
-try {
-    var handle = Addressables.LoadAssetAsync<Sprite>("key");
-    var sprite = await handle.Task;
-} catch (Exception e) {
-    Debug.LogError($"Failed to load: {e}");
-}
-```
-
----
-
-### Physics — Default Solver Iterations Changed
-**Versions:** Unity 6.0+
-
-Default solver iterations increased for better stability.
-Check `Physics.defaultSolverIterations` if you rely on old behavior.
-
----
-
-## LOW RISK — Deprecations (Still Functional)
-
-### UGUI (Legacy UI)
-**Status:** Deprecated but supported
-**Replacement:** UI Toolkit
-
-UGUI still works but UI Toolkit is recommended for new projects.
-
----
-
-### Legacy Particle System
-**Status:** Deprecated
-**Replacement:** Visual Effect Graph (VFX Graph)
-
----
-
-### Old Animation System
-**Status:** Deprecated
-**Replacement:** Animator Controller (Mecanim)
-
----
-
-## Platform-Specific Breaking Changes
-
-### WebGL
-- **Unity 6.0+**: WebGPU is now the default (WebGL 2.0 fallback available)
-- Update shaders for WebGPU compatibility
-
-### Android
-- **Unity 6.0+**: Minimum API level raised to 24 (Android 7.0)
-
-### iOS
-- **Unity 6.0+**: Minimum deployment target raised to iOS 13
-
----
-
-## Migration Checklist
-
-When upgrading from 2022 LTS to Unity 6.3 LTS:
-
-- [ ] Audit all DOTS/ECS code (complete rewrite likely needed)
-- [ ] Replace `Input` class with Input System package
-- [ ] Update custom render passes to RenderGraph API
-- [ ] Add exception handling to Addressables calls
-- [ ] Test physics behavior (solver iterations changed)
-- [ ] Consider migrating UGUI to UI Toolkit for new UI
-- [ ] Update WebGL shaders for WebGPU
-- [ ] Verify minimum platform versions (Android/iOS)
-
----
-
-**Sources:**
-- https://docs.unity3d.com/6000.0/Documentation/Manual/upgrade-guides.html
-- https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/upgrade-guide.html
+**Sources:** offline manual, `UpgradeGuideUnity64.html` to `UpgradeGuideUnity67.html`,
+`system-requirements.html`, `WebGPU-enable.html`

@@ -1,8 +1,9 @@
-# Unity 6.3 — Cinemachine
+# Unity 6.7 — Cinemachine
 
-**Last verified:** 2026-02-13
-**Status:** Production-Ready
-**Package:** `com.unity.cinemachine` v3.0+ (Package Manager)
+**Last verified:** 2026-12-27 against 6000.7.1f1
+**Package:** `com.unity.cinemachine` 6.7.0, a core package since 6.6. **Not installed in this project.**
+
+The API is the Cinemachine 3 API. Version 2 projects are upgraded automatically.
 
 ---
 
@@ -18,8 +19,7 @@ behavior without manual scripting. It's the industry standard for Unity camera w
 - Dynamic camera framing
 - Screen shake and camera effects
 
-**⚠️ Knowledge Gap:** Cinemachine 3.0 (Unity 6) is a major rewrite from 2.x.
-Many API names and components changed.
+Cinemachine 3 is a rewrite of 2.x. The old classes still compile with warnings.
 
 ---
 
@@ -27,9 +27,9 @@ Many API names and components changed.
 
 ### Install via Package Manager
 
-1. `Window > Package Manager`
+1. `Window > Package Management > Package Manager`
 2. Unity Registry > Search "Cinemachine"
-3. Install `Cinemachine` (version 3.0+)
+3. Install `Cinemachine`
 
 ---
 
@@ -44,7 +44,7 @@ Many API names and components changed.
 - Blends between virtual cameras
 - Applies virtual camera settings to Unity Camera
 
-### 3. **Priorit**ies**
+### 3. **Priorities**
 - Virtual cameras have priority values
 - Highest priority camera is active
 - Blends smoothly when priority changes
@@ -70,13 +70,14 @@ This creates a **CinemachineCamera** GameObject with default settings.
 
 ## Virtual Camera Components
 
-### CinemachineCamera (Unity 6 / Cinemachine 3.0+)
+### CinemachineCamera
 
 ```csharp
 using Unity.Cinemachine;
 
 public class CameraController : MonoBehaviour {
     public CinemachineCamera virtualCamera;
+    public Transform playerTransform;
 
     void Start() {
         // Set priority (higher = active)
@@ -93,59 +94,25 @@ public class CameraController : MonoBehaviour {
 
 ---
 
-## Follow Modes (Body Component)
+## Position and Rotation Behaviors
 
-### 3rd Person Follow (Orbital Follow)
+In version 3 these are separate components on the CinemachineCamera GameObject.
+Add them with **Position Control** and **Rotation Control** in the Inspector.
 
-```csharp
-// In Inspector:
-// CinemachineCamera > Body > 3rd Person Follow
+| Goal | Component | Old name |
+|------|-----------|----------|
+| Fixed offset, for example top-down kitchen | `CinemachineFollow` | Transposer |
+| Orbit around the target | `CinemachineOrbitalFollow` | Orbital Transposer, FreeLook |
+| Over the shoulder | `CinemachineThirdPersonFollow` | 3rd Person Follow |
+| Keep the target at a screen position (2D) | `CinemachinePositionComposer` | Framing Transposer |
+| Exact target position | `CinemachineHardLockToTarget` | Hard Lock |
+| Move along a spline | `CinemachineSplineDolly` | Tracked Dolly |
+| Aim at the target with dead zone | `CinemachineRotationComposer` | Composer |
+| Always center the target | `CinemachineHardLookAt` | Hard Look At |
+| Player-controlled pan and tilt | `CinemachinePanTilt` | POV |
+| Match the target rotation | `CinemachineRotateWithFollowTarget` | Same As Follow Target |
 
-// Configure:
-// - Shoulder Offset: (0.5, 0, 0) for over-shoulder
-// - Camera Distance: 5.0
-// - Vertical Damping: 0.5 (smooth up/down)
-```
-
-### Framing Transposer (Smooth Follow)
-
-```csharp
-// CinemachineCamera > Body > Position Composer
-
-// Configure:
-// - Screen Position: Center (0.5, 0.5)
-// - Dead Zone: Don't move camera if target within zone
-// - Damping: Smooth following
-```
-
-### Hard Lock (Exact Follow)
-
-```csharp
-// CinemachineCamera > Body > Hard Lock to Target
-// Camera exactly matches target position (no offset or damping)
-```
-
----
-
-## Aim Modes (Aim Component)
-
-### Composer (Frame Target)
-
-```csharp
-// CinemachineCamera > Aim > Composer
-
-// Configure:
-// - Tracked Object Offset: Aim at target's head instead of feet
-// - Screen Position: Where target appears on screen
-// - Dead Zone: Don't rotate if target within zone
-```
-
-### Look At Target
-
-```csharp
-// CinemachineCamera > Aim > Rotate With Follow Target
-// Camera rotation matches target rotation (e.g., first-person)
-```
+Player input needs a `CinemachineInputAxisController` on the camera.
 
 ---
 
@@ -172,7 +139,7 @@ void StopAiming() {
 
 ```csharp
 // Create Custom Blends Asset:
-// Assets > Create > Cinemachine > Cinemachine Blender Settings
+// Assets > Create > Cinemachine > BlenderSettings
 
 // In Cinemachine Brain:
 // - Custom Blends = your asset
@@ -209,28 +176,22 @@ public class ExplosionShake : MonoBehaviour {
 
 ---
 
-## Freelook Camera (Third Person with Mouse Look)
+## FreeLook Camera
 
-### Cinemachine Free Look
+`GameObject > Cinemachine > Targeted Cameras > FreeLook Camera`
 
-```csharp
-// GameObject > Cinemachine > Cinemachine Free Look
-
-// Creates 3 rigs (Top, Middle, Bottom) that blend based on vertical input
-// Configure:
-// - Orbit Radius: Distance from target
-// - Height Offset: Camera height at each rig
-// - X/Y Axis: Mouse or joystick input
-```
+This is a normal CinemachineCamera with `CinemachineOrbitalFollow`,
+`CinemachineRotationComposer` and an input controller. `CinemachineFreeLook` from
+version 2 is deprecated.
 
 ---
 
-## State-Driven Camera (Anim ator-Based)
+## State-Driven Camera
 
 ### Cinemachine State-Driven Camera
 
 ```csharp
-// GameObject > Cinemachine > Cinemachine State-Driven Camera
+// GameObject > Cinemachine > State-Driven Camera
 
 // Configure:
 // - Animated Target: Character with Animator
@@ -242,20 +203,10 @@ public class ExplosionShake : MonoBehaviour {
 
 ---
 
-## Dolly Tracks (Cutscenes)
+## Dolly on a Spline
 
-### Cinemachine Dolly Track
-
-```csharp
-// 1. Create Spline: GameObject > Cinemachine > Cinemachine Spline
-
-// 2. Create Dolly Camera:
-//    GameObject > Cinemachine > Cinemachine Camera
-//    Body > Spline Dolly
-//    Assign Spline
-
-// 3. Animate dolly position on spline (Timeline or script)
-```
+`GameObject > Cinemachine > Dolly Camera with Spline`, then animate
+`CinemachineSplineDolly.CameraPosition` from Timeline or a script.
 
 ---
 
@@ -266,8 +217,8 @@ public class ExplosionShake : MonoBehaviour {
 ```csharp
 // CinemachineCamera
 // - Follow: Player Transform
-// - Body: 3rd Person Follow (shoulder offset, distance: 5)
-// - Aim: Composer (frame player at center)
+// - Position Control: Third Person Follow (shoulder offset, distance: 5)
+// - Rotation Control: Rotation Composer
 ```
 
 ---
@@ -302,25 +253,13 @@ void StartAiming() {
 
 ---
 
-## Migration from Cinemachine 2.x (Unity 2021)
+## Migration from Cinemachine 2.x
 
-### API Changes (Unity 6 / Cinemachine 3.0)
-
-```csharp
-// ❌ OLD (Cinemachine 2.x):
-CinemachineVirtualCamera vcam;
-vcam.m_Follow = target;
-
-// ✅ NEW (Cinemachine 3.0+):
-CinemachineCamera vcam;
-vcam.Follow = target; // Cleaner API
-```
-
-**Major Changes:**
-- `CinemachineVirtualCamera` → `CinemachineCamera`
-- `m_Follow`, `m_LookAt` → `Follow`, `LookAt` (no "m_" prefix)
-- Components renamed for clarity
-- Better performance
+- Namespace `Cinemachine` is now `Unity.Cinemachine`.
+- `CinemachineVirtualCamera` is now `CinemachineCamera`.
+- Fields lost the `m_` prefix: `m_Lens` is `Lens`.
+- Get behaviors with `GetComponent<CinemachineFollow>()`, not
+  `GetCinemachineComponent<CinemachineTransposer>()`.
 
 ---
 
@@ -334,15 +273,11 @@ vcam.Follow = target; // Cleaner API
 
 ## Debugging
 
-### Cinemachine Debug
-
-```csharp
-// Window > Analysis > Cinemachine Debugger
-// Shows active camera, blend info, shot quality
-```
+Turn on **Show Debug Text** on the Cinemachine Brain to see the live camera and
+blend. Use **Solo** on a CinemachineCamera to preview it.
 
 ---
 
 ## Sources
-- https://docs.unity3d.com/Packages/com.unity.cinemachine@3.0/manual/index.html
+- https://docs.unity3d.com/Packages/com.unity.cinemachine@6.7/manual/index.html
 - https://learn.unity.com/tutorial/cinemachine

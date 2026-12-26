@@ -1,7 +1,7 @@
-# Unity 6.3 — Input Module Reference
+# Unity 6.7 — Input Module Reference
 
-**Last verified:** 2026-02-13
-**Knowledge Gap:** Unity 6 uses new Input System (legacy Input deprecated)
+**Last verified:** 2026-12-27 against 6000.7.1f1
+**Installed:** Input System 6.7.0. This project has the legacy `Input` class turned off.
 
 ---
 
@@ -9,43 +9,35 @@
 
 Unity 6 input systems:
 - **Input System Package** (RECOMMENDED): Cross-platform, rebindable, modern
-- **Legacy Input Manager**: Deprecated, avoid for new projects
+- **Legacy Input Manager**: Legacy, not recommended by Unity. `Input.*` throws at runtime here
 
 ---
 
-## Key Changes from 2022 LTS
+## Setup in this project
 
-### Legacy Input Deprecated in Unity 6
+Already done: the package is installed, `Active Input Handling` is set to Input
+System, and `Assets/InputSystem_Actions.inputactions` exists. Use that asset through
+`InputSystem.actions`, which is enabled automatically:
 
 ```csharp
-// ❌ DEPRECATED: Input class
-if (Input.GetKeyDown(KeyCode.Space)) { }
-
-// ✅ NEW: Input System package
-using UnityEngine.InputSystem;
-if (Keyboard.current.spaceKey.wasPressedThisFrame) { }
+public class PlayerActions : MonoBehaviour {
+    InputAction move, interact;
+    void Awake() {
+        move = InputSystem.actions.FindAction("Player/Move");
+        interact = InputSystem.actions.FindAction("Player/Interact");
+    }
+    void Update() {
+        Vector2 direction = move.ReadValue<Vector2>();
+        if (interact.WasPressedThisFrame()) Debug.Log("Interact");
+    }
+}
 ```
 
-**Migration Required:** Install `com.unity.inputsystem` package.
+The section below shows the alternative: a generated C# class.
 
 ---
 
-## Input System Package Setup
-
-### Installation
-1. `Window > Package Manager`
-2. Search "Input System"
-3. Install package
-4. Restart Unity when prompted
-
-### Enable New Input System
-`Edit > Project Settings > Player > Active Input Handling`:
-- **Input System Package (New)** ✅ Recommended
-- **Both** (for migration period)
-
----
-
-## Input Actions (Recommended Pattern)
+## Input Actions with a Generated Class
 
 ### Create Input Actions Asset
 
@@ -212,7 +204,7 @@ controls.Gameplay.Fire.canceled += ctx => Debug.Log("Fire canceled");
 ```csharp
 controls.Gameplay.Move.performed += ctx => {
     Vector2 value = ctx.ReadValue<Vector2>();
-    float duration = ctx.duration; // How long input held
+    double duration = ctx.duration; // How long input held
     InputControl control = ctx.control; // Which device/control triggered it
 };
 ```
@@ -230,7 +222,10 @@ Control Schemes:
   - Touch (Touchscreen)
 ```
 
-### Auto-Switch on Device Change
+### Know Which Device Is in Use
+
+`InputSystem.onDeviceChange` reports connecting and disconnecting, not which device
+the player is using. With a `PlayerInput` component, use `onControlsChanged`.
 
 ```csharp
 controls.Gameplay.Move.performed += ctx => {
@@ -252,10 +247,12 @@ controls.Gameplay.Move.performed += ctx => {
 using UnityEngine.InputSystem;
 
 public void RebindJumpKey() {
+    controls.Gameplay.Jump.Disable(); // rebinding an enabled action throws
     var rebindOperation = controls.Gameplay.Jump.PerformInteractiveRebinding()
         .WithControlsExcluding("Mouse") // Exclude mouse bindings
         .OnComplete(operation => {
             Debug.Log("Rebind complete");
+            controls.Gameplay.Jump.Enable();
             operation.Dispose();
         })
         .Start();
@@ -270,8 +267,8 @@ string rebinds = controls.SaveBindingOverridesAsJson();
 PlayerPrefs.SetString("InputBindings", rebinds);
 
 // Load
-string rebinds = PlayerPrefs.GetString("InputBindings");
-controls.LoadBindingOverridesFromJson(rebinds);
+string savedRebinds = PlayerPrefs.GetString("InputBindings");
+controls.LoadBindingOverridesFromJson(savedRebinds);
 ```
 
 ---
@@ -335,7 +332,7 @@ public class Player : MonoBehaviour {
 
     public void OnJump(InputValue value) {
         if (value.isPressed) {
-            Jump();
+            Debug.Log("Jump");
         }
     }
 }
@@ -352,5 +349,5 @@ public class Player : MonoBehaviour {
 ---
 
 ## Sources
-- https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/index.html
-- https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/QuickStartGuide.html
+- https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/index.html
+- https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/QuickStartGuide.html

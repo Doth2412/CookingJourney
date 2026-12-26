@@ -1,33 +1,26 @@
-# Unity 6.3 — Animation Module Reference
+# Unity 6.7 — Animation Module Reference
 
-**Last verified:** 2026-02-13
-**Knowledge Gap:** Unity 6 animation improvements, Timeline enhancements
+**Last verified:** 2026-12-27 against 6000.7.1f1
+**Not installed in this project:** Timeline and Animation Rigging (both 6.7.0). The Animator is built in.
 
 ---
 
 ## Overview
 
-Unity 6.3 animation systems:
+Unity 6.7 animation systems:
 - **Animator Controller (Mecanim)**: State machine-based (RECOMMENDED)
 - **Timeline**: Cinematic sequences, cutscenes
 - **Animation Rigging**: Procedural runtime animation
-- **Legacy Animation**: Deprecated, avoid
+- **Legacy Animation**: Still compiles, not recommended for new work
 
 ---
 
-## Key Changes from 2022 LTS
+## Changes in 6.7
 
-### Animation Rigging Package (Production-Ready in Unity 6)
-
-```csharp
-// Install: Package Manager > Animation Rigging
-// Runtime IK, aim constraints, procedural animation
-```
-
-### Timeline Improvements
-- Better performance
-- More track types
-- Improved signal system
+- Playables Delay is removed: `SetDelay`, `GetDelay` and `PlayState.Delayed` no longer
+  compile.
+- `Animator` parameters: cache ids with `Animator.StringToHash` instead of passing
+  strings every frame.
 
 ---
 
@@ -129,7 +122,7 @@ void OnAnimatorMove() {
 
 ---
 
-## Animation Rigging (Unity 6+)
+## Animation Rigging
 
 ### IK (Inverse Kinematics)
 
@@ -153,7 +146,11 @@ ikConstraint.weight = 1f; // 0-1 blend
 ```csharp
 // Character looks at target
 MultiAimConstraint aimConstraint = rig.GetComponentInChildren<MultiAimConstraint>();
-aimConstraint.data.sourceObjects[0] = new WeightedTransform(targetTransform, 1f);
+// sourceObjects returns a copy: change it, assign it back, then rebuild the rig
+var sources = aimConstraint.data.sourceObjects;
+sources.SetTransform(0, targetTransform);
+aimConstraint.data.sourceObjects = sources;
+rigBuilder.Build();
 ```
 
 ---
@@ -207,7 +204,7 @@ animator.CrossFade("Attack", 0.2f); // 0.2s transition
 animator.Play("Idle");
 
 // ❌ Avoid: Legacy Animation component
-Animation anim = GetComponent<Animation>(); // DEPRECATED
+Animation anim = GetComponent<Animation>(); // legacy
 ```
 
 ---
@@ -220,6 +217,7 @@ Animation anim = GetComponent<Animation>(); // DEPRECATED
 // In Animation window: Add Property > Custom Component > Your Script > Your Float
 
 public class WeaponTrail : MonoBehaviour {
+    [SerializeField] TrailRenderer trailRenderer;
     public float trailIntensity; // Animated by clip
 
     void Update() {
@@ -284,6 +282,6 @@ string currentClip = clipInfo[0].clip.name;
 ---
 
 ## Sources
-- https://docs.unity3d.com/6000.0/Documentation/Manual/AnimationOverview.html
-- https://docs.unity3d.com/Packages/com.unity.animation.rigging@1.3/manual/index.html
-- https://docs.unity3d.com/Packages/com.unity.timeline@1.8/manual/index.html
+- https://docs.unity3d.com/6000.7/Documentation/Manual/AnimationOverview.html
+- https://docs.unity3d.com/Packages/com.unity.animation.rigging@6.7/manual/index.html
+- https://docs.unity3d.com/Packages/com.unity.timeline@6.7/manual/index.html

@@ -1,156 +1,85 @@
-# Unity 6.3 LTS — Deprecated APIs
+# Unity 6.7 LTS — Deprecated APIs
 
-**Last verified:** 2026-02-13
+**Last verified:** 2026-12-27 by compiling against 6000.7.1f1
 
-Quick lookup table for deprecated APIs and their replacements.
-Format: **Don't use X** → **Use Y instead**
+**Error** = does not compile. **Warning** = compiles, avoid in new code.
+**Style** = not deprecated by Unity; a recommendation only.
 
----
+## Core
+
+| Don't use | Use | Status |
+|-----------|-----|--------|
+| `GetInstanceID()` | `GetEntityId()` | Error |
+| `FindObjectOfType<T>()` | `FindAnyObjectByType<T>()` | Warning |
+| `FindFirstObjectByType<T>()` | `FindAnyObjectByType<T>()` | Warning |
+| `FindObjectsOfType<T>()` | `FindObjectsByType<T>()` | Warning |
+| `FindObjectsByType<T>(FindObjectsSortMode)` | `FindObjectsByType<T>()` | Warning |
+| `Application.LoadLevel()` | `SceneManager.LoadScene()` | Warning |
+| `WWW` | `UnityWebRequest` | Warning |
+| `#if DEVELOPMENT_BUILD` (checks) | `#if UNITY_ENABLE_CHECKS` | Warning, removed in 6.8 |
+| `#if DEVELOPMENT_BUILD` (logging, profiling) | `#if UNITY_INCLUDE_INSTRUMENTATION` | Warning, removed in 6.8 |
+| `#if UNITY_64` | `IntPtr.Size == 8` at runtime | Warning, removed in 6.8 |
+
+To ask "is this a development player?", use `Debug.isDebugBuild`.
 
 ## Input
 
-| Deprecated | Replacement | Notes |
-|------------|-------------|-------|
-| `Input.GetKey()` | `Keyboard.current[Key.X].isPressed` | New Input System |
-| `Input.GetKeyDown()` | `Keyboard.current[Key.X].wasPressedThisFrame` | New Input System |
-| `Input.GetMouseButton()` | `Mouse.current.leftButton.isPressed` | New Input System |
-| `Input.GetAxis()` | `InputAction` callbacks | New Input System |
-| `Input.mousePosition` | `Mouse.current.position.ReadValue()` | New Input System |
-
-**Migration:** Install `com.unity.inputsystem` package.
-
----
-
-## UI
-
-| Deprecated | Replacement | Notes |
-|------------|-------------|-------|
-| `Canvas` (UGUI) | `UIDocument` (UI Toolkit) | UI Toolkit is now production-ready |
-| `Text` component | `TextMeshPro` or UI Toolkit `Label` | Better rendering, fewer draw calls |
-| `Image` component | UI Toolkit `VisualElement` with background | More flexible styling |
-
-**Migration:** UGUI still works, but UI Toolkit is recommended for new projects.
-
----
-
-## DOTS/Entities
-
-| Deprecated | Replacement | Notes |
-|------------|-------------|-------|
-| `ComponentSystem` | `ISystem` (unmanaged) | Entities 1.0+ complete rewrite |
-| `JobComponentSystem` | `ISystem` with `IJobEntity` | Burst-compatible |
-| `GameObjectEntity` | Pure ECS workflow | No GameObject conversion |
-| `EntityManager.CreateEntity()` (old signature) | `EntityManager.CreateEntity(EntityArchetype)` | Explicit archetype |
-| `ComponentDataFromEntity<T>` | `ComponentLookup<T>` | Entities 1.0+ rename |
-
-**Migration:** See Entities package migration guide. Major refactor required.
-
----
-
-## Rendering
-
-| Deprecated | Replacement | Notes |
-|------------|-------------|-------|
-| `CommandBuffer.DrawMesh()` | RenderGraph API | URP/HDRP render passes |
-| `OnPreRender()` / `OnPostRender()` | `RenderPipelineManager` callbacks | SRP compatibility |
-| `Camera.SetReplacementShader()` | Custom render pass | Not supported in SRP |
-
----
+| Don't use | Use | Status |
+|-----------|-----|--------|
+| `Input.GetKeyDown()`, `Input.GetAxis()` and the rest of `Input` | Input System actions | No compiler warning, but **throws at runtime in this project** |
 
 ## Physics
 
-| Deprecated | Replacement | Notes |
-|------------|-------------|-------|
-| `Physics.RaycastAll()` | `Physics.RaycastNonAlloc()` | Avoid GC allocations |
-| `Rigidbody.velocity` (direct write) | `Rigidbody.AddForce()` | Better physics stability |
+| Don't use | Use | Status |
+|-----------|-----|--------|
+| `PhysicMaterial` | `PhysicsMaterial` | Error |
+| `Rigidbody.velocity` | `Rigidbody.linearVelocity` | Warning |
+| `Rigidbody.drag` / `angularDrag` | `linearDamping` / `angularDamping` | Warning |
+| `Physics.autoSimulation` | `Physics.simulationMode` | Warning |
+| `Physics.autoSyncTransforms` | `Physics.SyncTransforms()` when needed | Warning |
+| `Physics.RaycastAll()` in hot paths | `Physics.RaycastNonAlloc()` | Style |
 
----
+## Rendering
 
-## Asset Loading
+| Don't use | Use | Status |
+|-----------|-----|--------|
+| `ScriptableRenderPass.Execute()` | `RecordRenderGraph()` | Error |
+| `renderer.cameraColorTargetHandle` | `UniversalResourceData.activeColorTexture` | Error |
+| `ColorGrading` (old post-processing stack) | `ColorAdjustments`, `Tonemapping`, `ColorLookup` | Error |
+| `GraphicsSettings.renderPipelineAsset` | `GraphicsSettings.defaultRenderPipeline` | Warning |
+| `Camera.SetReplacementShader()` | Render pass with `overrideShader` | Warning |
+| `OnPreRender()` / `OnPostRender()` | `RenderPipelineManager` events | Not called in URP |
 
-| Deprecated | Replacement | Notes |
-|------------|-------------|-------|
-| `Resources.Load()` | Addressables | Better memory control, async loading |
-| Synchronous asset loading | `Addressables.LoadAssetAsync()` | Non-blocking |
+## UI
 
----
+| Don't use | Use | Status |
+|-----------|-----|--------|
+| `UxmlFactory` / `UxmlTraits` | `[UxmlElement]` / `[UxmlAttribute]` | Error |
+| `TMP_Text.enableWordWrapping` | `textWrappingMode` | Error |
+| `VisualElement.transform` | `style.translate` / `rotate` / `scale` | Warning |
+| `ListView.itemHeight` | `fixedItemHeight` | Warning |
+| `UnityEngine.UI.Text` | `TextMeshProUGUI` or UI Toolkit `Label` | Style |
 
-## Animation
+## Navigation
 
-| Deprecated | Replacement | Notes |
-|------------|-------------|-------|
-| Legacy Animation component | Animator Controller | Mecanim system |
-| `Animation.Play()` | `Animator.Play()` | State machine control |
+| Don't use | Use | Status |
+|-----------|-----|--------|
+| `OffMeshLink` | `NavMeshLink` (AI Navigation package) | Warning |
+| `UnityEngine.Experimental.AI` | `Unity.AI.Navigation.LowLevel` | Warning |
 
----
+## Entities, Netcode, Cinemachine
 
-## Particles
+| Don't use | Use | Status |
+|-----------|-----|--------|
+| `Entities.ForEach`, `IAspect` | `SystemAPI.Query`, `IJobEntity` | Error |
+| Class `IComponentData` | Struct with `UnityObjectRef<T>` | Error |
+| `[ServerRpc]` / `[ClientRpc]` | `[Rpc(SendTo.Server)]` / `[Rpc(SendTo.ClientsAndHost)]` | Style: `[Rpc]` is recommended |
+| `RequireOwnership = false` | `InvokePermission = RpcInvokePermission.Everyone` | Error |
+| `CinemachineVirtualCamera` | `CinemachineCamera` | Warning |
 
-| Deprecated | Replacement | Notes |
-|------------|-------------|-------|
-| Legacy Particle System | Visual Effect Graph | GPU-accelerated, more performant |
+## Assets and animation
 
----
-
-## Scripting
-
-| Deprecated | Replacement | Notes |
-|------------|-------------|-------|
-| `WWW` class | `UnityWebRequest` | Modern async networking |
-| `Application.LoadLevel()` | `SceneManager.LoadScene()` | Scene management |
-
----
-
-## Platform-Specific
-
-### WebGL
-| Deprecated | Replacement | Notes |
-|------------|-------------|-------|
-| WebGL 1.0 | WebGL 2.0 or WebGPU | Unity 6+ defaults to WebGPU |
-
----
-
-## Quick Migration Patterns
-
-### Input Example
-```csharp
-// ❌ Deprecated
-if (Input.GetKeyDown(KeyCode.Space)) {
-    Jump();
-}
-
-// ✅ New Input System
-using UnityEngine.InputSystem;
-if (Keyboard.current.spaceKey.wasPressedThisFrame) {
-    Jump();
-}
-```
-
-### Asset Loading Example
-```csharp
-// ❌ Deprecated
-var prefab = Resources.Load<GameObject>("Enemies/Goblin");
-
-// ✅ Addressables
-var handle = Addressables.LoadAssetAsync<GameObject>("Enemies/Goblin");
-await handle.Task;
-var prefab = handle.Result;
-```
-
-### UI Example
-```csharp
-// ❌ Deprecated (UGUI)
-GetComponent<Text>().text = "Score: 100";
-
-// ✅ TextMeshPro
-GetComponent<TextMeshProUGUI>().text = "Score: 100";
-
-// ✅ UI Toolkit
-rootVisualElement.Q<Label>("score-label").text = "Score: 100";
-```
-
----
-
-**Sources:**
-- https://docs.unity3d.com/6000.0/Documentation/Manual/deprecated-features.html
-- https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/Migration.html
+| Don't use | Use | Status |
+|-----------|-----|--------|
+| `Resources.Load()` | Direct references, or Addressables when content is large | Style |
+| `Animation` component | `Animator` | Style: legacy |

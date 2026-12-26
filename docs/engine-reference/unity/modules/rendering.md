@@ -1,238 +1,113 @@
-# Unity 6.3 — Rendering Module Reference
+# Unity 6.7 — Rendering
 
-**Last verified:** 2026-02-13
-**Knowledge Gap:** LLM trained on Unity 2022 LTS; Unity 6 has major rendering changes
+**Last verified:** 2026-12-27 against URP 17.7.0
 
----
+This project uses URP. Its assets are in `Assets/Settings/` (`PC_RPAsset`,
+`Mobile_RPAsset` and their renderers). The active asset is set in
+`Project Settings > Graphics` and per quality level in `Project Settings > Quality`.
 
-## Overview
+## Changes to know
 
-Unity 6.3 LTS uses **Scriptable Render Pipelines (SRP)** as the modern rendering architecture:
-- **URP (Universal Render Pipeline)**: Cross-platform, mobile-friendly (RECOMMENDED)
-- **HDRP (High Definition Render Pipeline)**: High-end PC/console, photorealistic
-- **Built-in Pipeline**: Deprecated, avoid for new projects
+- **RenderGraph is the only path.** Compatibility Mode is gone, so `Execute()`
+  overrides do not compile.
+- **Dynamic batching is removed.**
+- **Baked occlusion culling is deprecated**, and hidden in new projects.
+- **Enlighten Realtime GI is deprecated.** URP's replacement is Surface Cache GI.
+- **The Built-In Render Pipeline is deprecated.**
 
----
-
-## Key Changes from 2022 LTS
-
-### RenderGraph API (Unity 6+)
-Custom render passes now use RenderGraph instead of CommandBuffer:
+## Custom render pass
 
 ```csharp
-// ✅ Unity 6+ (RenderGraph)
-public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData) {
-    using var builder = renderGraph.AddRasterRenderPass<PassData>("MyPass", out var passData);
-    builder.SetRenderFunc((PassData data, RasterGraphContext ctx) => {
-        // Rendering commands
-    });
-}
-
-// ❌ Old (CommandBuffer - still works but deprecated)
-public override void Execute(ScriptableRenderContext context, ref RenderingData data) { }
-```
-
-### GPU Resident Drawer (Unity 6+)
-Automatic batching for massive draw call reduction:
-
-```csharp
-// Enable in URP Asset settings:
-// Rendering > GPU Resident Drawer = Enabled
-// Automatically batches thousands of objects with minimal CPU overhead
-```
-
----
-
-## URP Quick Reference
-
-### Creating a URP Asset
-1. `Assets > Create > Rendering > URP Asset (with Universal Renderer)`
-2. Assign to `Project Settings > Graphics > Scriptable Render Pipeline Settings`
-
-### URP Renderer Features
-Add custom render passes:
-
-```csharp
-using UnityEngine.Rendering.Universal;
-
-public class OutlineRendererFeature : ScriptableRendererFeature {
-    OutlineRenderPass pass;
-
-    public override void Create() {
-        pass = new OutlineRenderPass();
+public class TintFeature : ScriptableRendererFeature {
+    class TintPass : ScriptableRenderPass {
+        class PassData { }
+        public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData) {
+            var resources = frameData.Get<UniversalResourceData>();
+            using (var builder = renderGraph.AddRasterRenderPass<PassData>("Tint", out var passData)) {
+                builder.SetRenderAttachment(resources.activeColorTexture, 0);
+                builder.SetRenderFunc(static (PassData data, RasterGraphContext context) => { });
+            }
+        }
     }
 
-    public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data) {
+    TintPass pass;
+    public override void Create() =>
+        pass = new TintPass { renderPassEvent = RenderPassEvent.AfterRenderingOpaques };
+    public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data) =>
         renderer.EnqueuePass(pass);
-    }
 }
 ```
 
----
+A pass cannot read and write the same texture. For a fullscreen effect, try the
+built-in **Full Screen Pass Renderer Feature** with a Shader Graph first.
+Inspect passes in `Window > Analysis > Render Graph Viewer`.
 
-## Materials & Shaders
+## Shaders
 
-### Shader Graph (Visual Shader Editor)
-Unity 6 Shader Graph is production-ready for all shader types:
-
-```csharp
-// Create: Assets > Create > Shader Graph > URP > Lit Shader Graph
-// No code needed, visual node-based editing
-```
-
-### HLSL Custom Shaders (URP)
+Prefer Shader Graph. In HLSL, put every material property in the
+`UnityPerMaterial` buffer, or the SRP Batcher cannot batch the shader:
 
 ```hlsl
-// URP Lit shader template
-Shader "Custom/URPLit" {
-    Properties {
-        _BaseColor ("Base Color", Color) = (1,1,1,1)
-    }
+Shader "Custom/URPUnlitColor" {
+    Properties { _BaseColor ("Base Color", Color) = (1,1,1,1) }
     SubShader {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
-
         Pass {
-            Name "ForwardLit"
             Tags { "LightMode"="UniversalForward" }
-
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-            struct Attributes {
-                float4 positionOS : POSITION;
-            };
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor;
+            CBUFFER_END
 
-            struct Varyings {
-                float4 positionCS : SV_POSITION;
-            };
+            struct Attributes { float4 positionOS : POSITION; };
+            struct Varyings { float4 positionCS : SV_POSITION; };
 
             Varyings vert(Attributes input) {
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 return output;
             }
-
-            half4 frag(Varyings input) : SV_Target {
-                return half4(1, 0, 0, 1); // Red
-            }
+            half4 frag(Varyings input) : SV_Target { return _BaseColor; }
             ENDHLSL
         }
     }
 }
 ```
 
----
+## Post-processing
 
-## Lighting
-
-### Baked Lighting (Unity 6 Progressive Lightmapper)
-
-```csharp
-// Mark objects as static: Inspector > Static > Contribute GI
-// Bake: Window > Rendering > Lighting > Generate Lighting
-```
-
-### Real-Time Lights (URP)
+Effects are Volume overrides. Color work is split into `ColorAdjustments`,
+`Tonemapping`, `ColorLookup` and others. `ColorGrading` belongs to the old stack.
 
 ```csharp
-// Main Light (Directional): Auto-handled by URP
-// Additional Lights: Limited by "Additional Lights" setting in URP Asset
-
-// Check light count in shader:
-int lightCount = GetAdditionalLightsCount();
-```
-
----
-
-## Post-Processing
-
-### Volume System (Unity 6+)
-
-```csharp
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
-
-// Add Volume component to GameObject
-// Add Volume Profile asset
-// Configure effects: Bloom, Color Grading, Depth of Field, etc.
-
-// Script access:
-Volume volume = GetComponent<Volume>();
-if (volume.profile.TryGet<Bloom>(out var bloom)) {
-    bloom.intensity.value = 2.5f;
+public class GlowControl : MonoBehaviour {
+    [SerializeField] Volume volume;
+    public void SetGlow(float value) {
+        if (volume.profile.TryGet<Bloom>(out var bloom)) bloom.intensity.Override(value);
+    }
 }
 ```
 
----
+`volume.profile` creates a copy for this Volume. `volume.sharedProfile` edits the asset.
 
-## Performance
+## Reducing draw call cost
 
-### SRP Batcher (Auto-batching)
+1. **SRP Batcher:** on by default. Share shader variants between materials.
+   `MaterialPropertyBlock` breaks it.
+2. **GPU Resident Drawer:** for many static-like meshes. Needs Forward+ or
+   Deferred+, compute shaders (not OpenGL ES), and
+   `Graphics > BatchRendererGroup Variants = Keep All`. Then set **GPU Resident
+   Drawer = Instanced Drawing** in the URP asset. Build times increase. It also
+   enables GPU occlusion culling.
+3. **Static batching:** for scenery that never moves.
+4. `Graphics.RenderMeshInstanced` for objects drawn from code.
 
-```csharp
-// Enable: URP Asset > Advanced > SRP Batcher = Enabled
-// Batches draws with same shader variant (minimal CPU overhead)
-```
+Measure with `Window > Analysis > Frame Debugger` and the Profiler before changing
+settings.
 
-### GPU Instancing
-
-```csharp
-// Material: Enable "Enable GPU Instancing" checkbox
-// Batches identical meshes (same material + mesh)
-
-Graphics.RenderMeshInstanced(
-    new RenderParams(material),
-    mesh,
-    0,
-    matrices // NativeArray<Matrix4x4>
-);
-```
-
-### Occlusion Culling
-
-```csharp
-// Window > Rendering > Occlusion Culling
-// Bake occlusion data for static geometry
-```
-
----
-
-## Common Patterns
-
-### Custom Camera Rendering
-
-```csharp
-// Get URP camera data
-var cameraData = frameData.Get<UniversalCameraData>();
-var camera = cameraData.camera;
-
-// Access render targets
-var colorTarget = cameraData.renderer.cameraColorTargetHandle;
-```
-
-### Screen-Space Effects
-
-```csharp
-// Create ScriptableRendererFeature
-// Inject pass at specific point: AfterRenderingOpaques, AfterRenderingTransparents, etc.
-```
-
----
-
-## Debugging
-
-### Frame Debugger
-- `Window > Analysis > Frame Debugger`
-- Step through draw calls, inspect state
-
-### Rendering Debugger (Unity 6+)
-- `Window > Analysis > Rendering Debugger`
-- Live view of URP settings, overdraw, lighting
-
----
-
-## Sources
-- https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/index.html
-- https://docs.unity3d.com/6000.0/Documentation/Manual/render-pipelines.html
+**Sources:** offline manual, `urp/gpu-resident-drawer.html`, `OcclusionCulling.html`,
+`UpgradeGuideUnity64.html` to `UpgradeGuideUnity67.html`

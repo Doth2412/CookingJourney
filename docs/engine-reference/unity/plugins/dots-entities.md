@@ -1,8 +1,19 @@
-# Unity 6.3 — DOTS / Entities (ECS)
+# Unity 6.7 — DOTS / Entities (ECS)
 
-**Last verified:** 2026-02-13
-**Status:** Production-Ready (Entities 1.3+, Unity 6.3 LTS)
-**Package:** `com.unity.entities` (Package Manager)
+**Last verified:** 2026-12-27 against 6000.7.1f1
+**Package:** `com.unity.entities` 6.7.0, a core package since 6.4. **Not installed in this project.**
+**Checked against package sources and docs, not compiled.**
+
+## Changes in 6.5 to 6.7
+
+- `Entities.ForEach`, `Job.WithCode` and `IAspect` are removed.
+- Components must be structs. Class components, `GetComponentObject`,
+  `AddComponentObject` and `SystemAPI.ManagedAPI` no longer compile. Hold Unity
+  objects in a `UnityObjectRef<T>` field.
+- To reach a companion component such as a `Light`, use
+  `EntityManager.GetCompanion<T>(entity)` on the main thread.
+- An `EntityCommandBuffer` can be played back once. `PlaybackPolicy` is gone.
+- Write groups and Journaling are deprecated.
 
 ---
 
@@ -22,8 +33,8 @@ framework. It's designed for games with massive scale (1000s-10,000s of entities
 - Gameplay requiring frequent structural changes
 - Heavy use of UnityEngine APIs (MonoBehaviour is easier)
 
-**⚠️ Knowledge Gap:** Entities 1.0+ (Unity 6) is a complete rewrite from 0.x.
-Many tutorials for Entities 0.x are now outdated.
+Tutorials for Entities 0.x, and for 1.x code using `Entities.ForEach` or aspects, no
+longer apply. A small cooking game does not need ECS.
 
 ---
 
@@ -31,20 +42,18 @@ Many tutorials for Entities 0.x are now outdated.
 
 ### Install via Package Manager
 
-1. `Window > Package Manager`
+1. `Window > Package Management > Package Manager`
 2. Unity Registry > Search "Entities"
 3. Install:
-   - `Entities` (ECS core)
-   - `Burst` (LLVM compiler)
-   - `Jobs` (auto-installed)
-   - `Mathematics` (SIMD math)
+   - `Entities` (Burst, Collections and Mathematics are added as needed)
+   - `Entities Graphics` to render entities
 
 ---
 
 ## Core Concepts
 
 ### 1. **Entity**
-- Lightweight ID (int)
+- Lightweight ID (index and version)
 - No behavior, just an identifier
 
 ### 2. **Component**
@@ -112,9 +121,9 @@ public partial struct MovementSystem : ISystem {
 using Unity.Entities;
 using Unity.Mathematics;
 
-public partial class EntitySpawner : SystemBase {
-    protected override void OnUpdate() {
-        var em = EntityManager;
+public partial struct EntitySpawner : ISystem {
+    public void OnCreate(ref SystemState state) { // once, not every frame
+        var em = state.EntityManager;
 
         // Create entity
         Entity entity = em.CreateEntity();
@@ -134,6 +143,7 @@ public partial class EntitySpawner : SystemBase {
 
 ```csharp
 using Unity.Entities;
+using Unity.Mathematics;
 using UnityEngine;
 
 public class PlayerAuthoring : MonoBehaviour {
@@ -144,7 +154,7 @@ public class PlayerBaker : Baker<PlayerAuthoring> {
     public override void Bake(PlayerAuthoring authoring) {
         var entity = GetEntity(TransformUsageFlags.Dynamic);
 
-        AddComponent(entity, new Position { Value = authoring.transform.position });
+        AddComponent(entity, new Position { Value = GetComponent<Transform>(authoring).position });
         AddComponent(entity, new Velocity { Value = new float3(authoring.speed, 0, 0) });
     }
 }
@@ -152,7 +162,7 @@ public class PlayerBaker : Baker<PlayerAuthoring> {
 
 **How it works:**
 1. Add `PlayerAuthoring` to GameObject in editor
-2. Baker automatically converts to Entity at runtime
+2. Put the GameObject in a subscene. The Baker runs in the Editor, not at runtime
 3. Entity has Position + Velocity components
 
 ---
@@ -234,7 +244,7 @@ public partial struct MovementSystem : ISystem {
 ```csharp
 using Unity.Burst;
 
-[BurstCompile] // 10-100x faster than regular C#
+[BurstCompile] // usually much faster than regular C#; measure it
 public partial struct MySystem : ISystem {
     [BurstCompile]
     public void OnUpdate(ref SystemState state) {
@@ -256,6 +266,7 @@ public partial struct MySystem : ISystem {
 
 ```csharp
 using Unity.Entities;
+using Unity.Collections;
 
 public partial struct SpawnSystem : ISystem {
     public void OnUpdate(ref SystemState state) {
@@ -289,9 +300,9 @@ public struct PathWaypoint : IBufferElementData {
 
 ```csharp
 // Add buffer to entity
-var buffer = EntityManager.AddBuffer<PathWaypoint>(entity);
-buffer.Add(new PathWaypoint { Position = new float3(0, 0, 0) });
-buffer.Add(new PathWaypoint { Position = new float3(10, 0, 0) });
+var waypoints = EntityManager.AddBuffer<PathWaypoint>(entity);
+waypoints.Add(new PathWaypoint { Position = new float3(0, 0, 0) });
+waypoints.Add(new PathWaypoint { Position = new float3(10, 0, 0) });
 
 // Query buffer
 foreach (var buffer in SystemAPI.Query<DynamicBuffer<PathWaypoint>>()) {
@@ -328,10 +339,10 @@ foreach (var position in
 ### Explicit Ordering
 
 ```csharp
-[UpdateBefore(typeof(PhysicsSystem))]
+[UpdateBefore(typeof(MovementSystem))]
 public partial struct InputSystem : ISystem { }
 
-[UpdateAfter(typeof(PhysicsSystem))]
+[UpdateAfter(typeof(MovementSystem))]
 public partial struct RenderSystem : ISystem { }
 ```
 
@@ -345,6 +356,7 @@ public partial struct RenderSystem : ISystem { }
 public void OnUpdate(ref SystemState state) {
     var query = SystemAPI.QueryBuilder().WithAll<Position, Velocity>().Build();
 
+    float deltaTime = SystemAPI.Time.DeltaTime;
     var chunks = query.ToArchetypeChunkArray(Allocator.Temp);
     var positionType = state.GetComponentTypeHandle<Position>();
     var velocityType = state.GetComponentTypeHandle<Velocity>(true); // Read-only
@@ -398,23 +410,14 @@ public partial struct EnemyMovementSystem : ISystem {
 
 ## Debugging
 
-### Entities Hierarchy Window
-
-`Window > Entities > Hierarchy`
-
-- Shows all entities and their components
-- Filter by archetype, component type
-
-### Entities Profiler
-
-`Window > Analysis > Profiler > Entities`
-
-- System execution times
-- Memory usage per archetype
+- Entities appear in the standard Hierarchy window. The separate Entities Hierarchy
+  window is deprecated.
+- `Window > Analysis > Profiler`, Entities modules: structural changes and archetype
+  memory
 
 ---
 
 ## Sources
-- https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/index.html
-- https://docs.unity3d.com/Packages/com.unity.burst@1.8/manual/index.html
+- https://docs.unity3d.com/Packages/com.unity.entities@6.7/manual/index.html
+- https://docs.unity3d.com/Packages/com.unity.burst@2.0/manual/index.html
 - https://learn.unity.com/tutorial/entity-component-system

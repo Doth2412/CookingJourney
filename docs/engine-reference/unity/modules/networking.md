@@ -1,351 +1,66 @@
-# Unity 6.3 — Networking Module Reference
+# Unity 6.7 — Networking
 
-**Last verified:** 2026-02-13
-**Knowledge Gap:** Unity 6 uses Netcode for GameObjects (UNet deprecated)
+**Last verified:** 2026-12-27 against Netcode for GameObjects 3.2.1 sources.
+Examples were **not compiled**.
+**Not installed in this project.** Needs `com.unity.netcode.gameobjects`.
 
----
+## Version 3 changes
 
-## Overview
+- Requires Unity 6.7 or later.
+- Installs Netcode for Entities as a dependency and creates a `NetcodeConfig` asset.
+- `NetworkTime` and `NetworkTimeSystem` moved to `Unity.Netcode.GameObjects.Timing`.
+- `RequireOwnership` on RPCs no longer compiles. Use `InvokePermission`.
+- `[Rpc(SendTo...)]` is the recommended attribute. `[ServerRpc]` and `[ClientRpc]`
+  still exist.
 
-Unity 6 networking options:
-- **Netcode for GameObjects** (RECOMMENDED): Official Unity multiplayer framework
-- **Mirror**: Community-driven (UNet successor)
-- **Photon**: Third-party service (PUN2)
-- **Custom**: Low-level sockets
-
-**UNet (Legacy)**: Deprecated, do not use.
-
----
-
-## Netcode for GameObjects
-
-### Installation
-1. `Window > Package Manager`
-2. Search "Netcode for GameObjects"
-3. Install `com.unity.netcode.gameobjects`
-
----
-
-## Basic Setup
-
-### NetworkManager
+## Start a session
 
 ```csharp
-// Add to scene: GameObject > Add Component > NetworkManager
-
-// Or create custom NetworkManager:
-using Unity.Netcode;
-
-public class CustomNetworkManager : MonoBehaviour {
-    void Start() {
-        NetworkManager.Singleton.StartHost(); // Server + client
-        // OR
-        NetworkManager.Singleton.StartServer(); // Dedicated server
-        // OR
-        NetworkManager.Singleton.StartClient(); // Client only
-    }
-}
+NetworkManager.Singleton.StartHost();   // server and client
+NetworkManager.Singleton.StartServer(); // server only
+NetworkManager.Singleton.StartClient(); // client only
 ```
 
----
+Networked prefabs need a `NetworkObject` on the root and must be in the
+NetworkManager's prefab list.
 
-## NetworkObject (Networked GameObjects)
+## State and RPCs
 
-### Mark GameObject as Networked
-
-1. Add `NetworkObject` component to GameObject
-2. Must be in root of prefab (not nested)
-3. Register prefab in `NetworkManager > NetworkPrefabs List`
-
-### Spawn Network Objects
+The server owns the state. Clients send requests, and the server validates them.
 
 ```csharp
 using Unity.Netcode;
+using UnityEngine;
 
-public class GameManager : NetworkBehaviour {
-    public GameObject playerPrefab;
+public class Stove : NetworkBehaviour {
+    // Server writes, everyone reads (default)
+    readonly NetworkVariable<float> progress = new NetworkVariable<float>();
 
-    [ServerRpc(RequireOwnership = false)]
-    public void SpawnPlayerServerRpc(ulong clientId) {
-        GameObject player = Instantiate(playerPrefab);
-        player.GetComponent<NetworkObject>().SpawnAsPlayerObject(clientId);
-    }
-}
-```
+    public override void OnNetworkSpawn() => progress.OnValueChanged += OnProgressChanged;
+    public override void OnNetworkDespawn() => progress.OnValueChanged -= OnProgressChanged;
 
----
+    void OnProgressChanged(float previous, float current) { /* update visuals */ }
 
-## NetworkBehaviour (Networked Scripts)
-
-### NetworkBehaviour Base Class
-
-```csharp
-using Unity.Netcode;
-
-public class Player : NetworkBehaviour {
-    // Called when spawned on network
-    public override void OnNetworkSpawn() {
-        if (IsOwner) {
-            // Only run on owner's client
-            GetComponent<Camera>().enabled = true;
-        }
+    // Any client may call this
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void AddIngredientRpc(int ingredientId, RpcParams rpcParams = default) {
+        ulong sender = rpcParams.Receive.SenderClientId; // trust this, not a parameter
+        // validate, then change progress.Value
     }
 
-    void Update() {
-        if (!IsOwner) return; // Only owner can control
-
-        // Handle input
-        if (Input.GetKey(KeyCode.W)) {
-            MoveServerRpc(Vector3.forward);
-        }
-    }
-
-    [ServerRpc]
-    void MoveServerRpc(Vector3 direction) {
-        // Runs on server
-        transform.position += direction * Time.deltaTime;
-    }
+    [Rpc(SendTo.ClientsAndHost)]
+    void PlayDoneEffectRpc() { }
 }
 ```
 
----
+- RPC method names must end in `Rpc`.
+- Pass objects as `NetworkObjectReference`, not `GameObject`.
+- Read input with the Input System, only when `IsOwner` is true.
+- Use `NetworkVariable` for state that late joiners need, RPCs for one-off events.
 
-## Network Variables (Synchronized State)
+## Testing
 
-### NetworkVariable<T>
+Use Multiplayer Play Mode for several local players. Network Simulator is in the
+Multiplayer Tools package.
 
-```csharp
-using Unity.Netcode;
-
-public class Player : NetworkBehaviour {
-    // ✅ Auto-synced across clients
-    private NetworkVariable<int> health = new NetworkVariable<int>(100);
-
-    public override void OnNetworkSpawn() {
-        // Subscribe to value changes
-        health.OnValueChanged += OnHealthChanged;
-    }
-
-    void OnHealthChanged(int oldValue, int newValue) {
-        Debug.Log($"Health changed: {oldValue} -> {newValue}");
-        UpdateHealthUI(newValue);
-    }
-
-    [ServerRpc]
-    public void TakeDamageServerRpc(int damage) {
-        // Only server can modify NetworkVariable
-        health.Value -= damage;
-    }
-}
-```
-
-### NetworkVariable Permissions
-
-```csharp
-// Server can write, clients read-only (default)
-private NetworkVariable<int> score = new NetworkVariable<int>();
-
-// Owner can write
-private NetworkVariable<int> ammo = new NetworkVariable<int>(
-    default,
-    NetworkVariableReadPermission.Everyone,
-    NetworkVariableWritePermission.Owner
-);
-```
-
----
-
-## RPCs (Remote Procedure Calls)
-
-### ServerRpc (Client → Server)
-
-```csharp
-// Client calls, server executes
-[ServerRpc]
-void FireWeaponServerRpc() {
-    // Runs on server
-    Debug.Log("Server: Weapon fired");
-}
-
-// Call from client:
-if (IsOwner && Input.GetKeyDown(KeyCode.Space)) {
-    FireWeaponServerRpc();
-}
-```
-
-### ClientRpc (Server → All Clients)
-
-```csharp
-// Server calls, all clients execute
-[ClientRpc]
-void PlayExplosionClientRpc(Vector3 position) {
-    // Runs on all clients
-    Instantiate(explosionPrefab, position, Quaternion.identity);
-}
-
-// Call from server:
-[ServerRpc]
-void ExplodeServerRpc(Vector3 position) {
-    // Server logic
-    DealDamageToNearbyPlayers(position);
-
-    // Notify all clients
-    PlayExplosionClientRpc(position);
-}
-```
-
-### RPC Parameters
-
-```csharp
-// ✅ Supported: Primitives, structs, strings, arrays
-[ServerRpc]
-void SetNameServerRpc(string playerName) { }
-
-[ClientRpc]
-void UpdateScoresClientRpc(int[] scores) { }
-
-// ❌ Not supported: MonoBehaviour, GameObject (use NetworkObjectReference)
-```
-
----
-
-## Network Ownership
-
-### Check Ownership
-
-```csharp
-if (IsOwner) {
-    // This client owns this NetworkObject
-}
-
-if (IsServer) {
-    // Running on server
-}
-
-if (IsClient) {
-    // Running on client
-}
-
-if (IsLocalPlayer) {
-    // This is the local player object
-}
-```
-
-### Transfer Ownership
-
-```csharp
-// Server transfers ownership
-NetworkObject netObj = GetComponent<NetworkObject>();
-netObj.ChangeOwnership(newOwnerClientId);
-```
-
----
-
-## NetworkObjectReference (Pass GameObjects in RPCs)
-
-```csharp
-using Unity.Netcode;
-
-[ServerRpc]
-void AttackTargetServerRpc(NetworkObjectReference targetRef) {
-    if (targetRef.TryGet(out NetworkObject target)) {
-        // Got the target object
-        target.GetComponent<Health>().TakeDamage(10);
-    }
-}
-
-// Call:
-NetworkObject targetNetObj = target.GetComponent<NetworkObject>();
-AttackTargetServerRpc(targetNetObj);
-```
-
----
-
-## Client-Server Architecture
-
-### Server-Authoritative Pattern (RECOMMENDED)
-
-```csharp
-public class Player : NetworkBehaviour {
-    private NetworkVariable<Vector3> position = new NetworkVariable<Vector3>();
-
-    void Update() {
-        if (IsOwner) {
-            // Client: Send input to server
-            Vector3 input = new Vector3(Input.GetAxis("Horizontal"), 0, Input.GetAxis("Vertical"));
-            MoveServerRpc(input);
-        }
-
-        // All clients: Sync to networked position
-        transform.position = position.Value;
-    }
-
-    [ServerRpc]
-    void MoveServerRpc(Vector3 input) {
-        // Server: Validate and apply movement
-        position.Value += input * Time.deltaTime * moveSpeed;
-    }
-}
-```
-
----
-
-## Network Transport
-
-### Unity Transport (Default)
-
-```csharp
-// Configured in NetworkManager:
-// - Transport: Unity Transport
-// - Address: 127.0.0.1 (localhost) or server IP
-// - Port: 7777 (default)
-```
-
-### Connection Events
-
-```csharp
-void Start() {
-    NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
-    NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnected;
-}
-
-void OnClientConnected(ulong clientId) {
-    Debug.Log($"Client {clientId} connected");
-}
-
-void OnClientDisconnected(ulong clientId) {
-    Debug.Log($"Client {clientId} disconnected");
-}
-```
-
----
-
-## Performance Tips
-
-### Reduce Network Traffic
-- Use `NetworkVariable` for state that changes infrequently
-- Batch multiple changes before syncing
-- Use delta compression for large data
-
-### Prediction & Reconciliation
-- Run movement locally for responsiveness
-- Reconcile with server authoritative state
-- Use interpolation for smooth movement
-
----
-
-## Debugging
-
-### Network Profiler
-- `Window > Analysis > Network Profiler`
-- Monitor bandwidth, RPC calls, variable updates
-
-### Network Simulator (Test Latency/Packet Loss)
-- `NetworkManager > Network Simulator`
-- Add artificial lag and packet loss for testing
-
----
-
-## Sources
-- https://docs-multiplayer.unity3d.com/netcode/current/about/
-- https://docs-multiplayer.unity3d.com/netcode/current/learn/bossroom/
+**Sources:** Netcode for GameObjects 3.2.1 docs and sources, `UpgradeGuideUnity67.html`

@@ -1,16 +1,23 @@
-# Unity 6.3 — Audio Module Reference
+# Unity 6.7 — Audio Module Reference
 
-**Last verified:** 2026-02-13
-**Knowledge Gap:** Unity 6 audio mixer improvements
+**Last verified:** 2026-12-27 against 6000.7.1f1
+**Changes in 6.7:** some long-obsolete APIs no longer compile (see below).
 
 ---
 
 ## Overview
 
-Unity 6.3 audio systems:
+Unity 6.7 audio systems:
 - **AudioSource**: Play sounds on GameObjects
 - **Audio Mixer**: Mix, effect processing, dynamic mixing
 - **Spatial Audio**: 3D positioned sound
+- **Audio Random Container**: Random clips, volume and pitch without code
+
+### No longer compiles in 6.7
+
+- `AudioClip.isReadyToPlay`: use `loadState`
+- `AudioSettings.SetDSPBufferSize`: use `AudioSettings.GetConfiguration` and `Reset`
+- `GetOutputData` and `GetSpectrumData` versions that return an array: pass a buffer
 
 ---
 
@@ -111,7 +118,7 @@ audioMixer.SetFloat("MusicVolume", -10f); // dB (-80 to 0)
 audioMixer.GetFloat("MusicVolume", out float volume);
 
 // Convert linear (0-1) to dB
-float volumeDB = Mathf.Log10(volumeLinear) * 20f;
+float volumeDB = Mathf.Log10(Mathf.Max(volumeLinear, 0.0001f)) * 20f; // Log10(0) is -infinity
 audioMixer.SetFloat("MusicVolume", volumeDB);
 ```
 
@@ -280,5 +287,5 @@ listener.enabled = false;
 ---
 
 ## Sources
-- https://docs.unity3d.com/6000.0/Documentation/Manual/Audio.html
-- https://docs.unity3d.com/6000.0/Documentation/Manual/AudioMixer.html
+- https://docs.unity3d.com/6000.7/Documentation/Manual/Audio.html
+- https://docs.unity3d.com/6000.7/Documentation/Manual/AudioMixer.html
