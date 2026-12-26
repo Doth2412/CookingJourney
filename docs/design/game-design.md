@@ -480,6 +480,7 @@ Con bot trong `CampaignTests` chơi trọn game trong 49 / 41 / 39 ngày ở ba 
 | 4.3 | Khoai: một rổ 4 phần, nguội sau 60 giây | Mỗi chỗ chiên 1 phần, không nguội | Thử nhịp cơ bản trước |
 | 4.3 | Giữ chuột rót nước | Bấm để rót, tự chảy, bấm để lấy khi vừa đầy | Dùng chung luật chín với bếp |
 | 5.1 | Xếp hàng rồi mới gọi món | Khách tới chỗ trống là gọi món ngay | Thấy hết order để tự sắp thứ tự nấu |
+| 2, 5.1 | Khách tới rải đều trong 4 phút | Quán vắng dưới 2 khách thì khách kế tới sau 4 giây. Hết khách thì đóng cửa luôn | Nấu nhanh không phải đứng chờ |
 | 5.1 | Bấm nhặt tiền | Tiền tự vào ví, có số bay lên | Bớt một việc vặt |
 | 5.1 | Kiên nhẫn qua dáng người | Thanh kiên nhẫn và màu viền phiếu | Dáng người làm cùng model |
 | 6 | Menu và giá ở bảng phấn | Mọi thứ ở máy tính | Một chỗ, đỡ chạy |

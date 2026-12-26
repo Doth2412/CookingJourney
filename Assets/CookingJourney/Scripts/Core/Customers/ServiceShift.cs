@@ -25,11 +25,16 @@ namespace CookingJourney.Core
     /// <summary>Runs one service: customers arrive, wait, and get served or leave.</summary>
     public sealed class ServiceShift
     {
+        /// <summary>With fewer customers than this, the next one comes early.</summary>
+        private const int QuietCustomers = 2;
+        private const float QuietGapSeconds = 4;
+
         private readonly ShiftPlan plan;
         private readonly Random random;
         private readonly DayLedger ledger;
         private readonly CustomerOrder[] spots;
         private readonly Queue<Arrival> arrivals;
+        private float lastArrivalSeconds;
 
         public ServiceShift(ShiftPlan plan, DayLedger ledger, Random random)
         {
@@ -43,9 +48,13 @@ namespace CookingJourney.Core
         public PerfectStreak Streak { get; } = new PerfectStreak();
         public float ElapsedSeconds { get; private set; }
         public float SecondsLeft => Math.Max(0f, plan.DurationSeconds - ElapsedSeconds);
-        public bool IsAcceptingCustomers => SecondsLeft > 0;
+        public bool IsAcceptingCustomers => SecondsLeft > 0 && arrivals.Count > 0;
         public bool IsFinished => !IsAcceptingCustomers && !Orders.Any();
         public IEnumerable<CustomerOrder> Orders => spots.Where(order => order != null);
+
+        /// <summary>Fast cooks get the same customers sooner, so nobody stands around waiting.</summary>
+        private bool IsNextCustomerDue => arrivals.Peek().Seconds <= ElapsedSeconds ||
+            (Orders.Count() < QuietCustomers && ElapsedSeconds - lastArrivalSeconds >= QuietGapSeconds);
 
         public event Action<CustomerOrder> OrderPlaced;
         public event Action<CustomerOrder, Sale, FoodGrade> OrderServed;
@@ -55,8 +64,11 @@ namespace CookingJourney.Core
         public void Tick(float deltaSeconds)
         {
             ElapsedSeconds += deltaSeconds;
-            while (IsAcceptingCustomers && arrivals.Count > 0 && arrivals.Peek().Seconds <= ElapsedSeconds)
+            while (IsAcceptingCustomers && IsNextCustomerDue)
+            {
+                lastArrivalSeconds = ElapsedSeconds;
                 AdmitGroup(arrivals.Dequeue().Customer);
+            }
 
             foreach (CustomerOrder order in Orders.ToArray())
             {
