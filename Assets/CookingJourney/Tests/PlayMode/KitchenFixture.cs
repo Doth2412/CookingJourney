@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Linq;
 using CookingJourney.Core;
 using CookingJourney.Game;
 using NUnit.Framework;
@@ -11,21 +10,13 @@ using UnityEngine.UIElements;
 /// <summary>Loads the kitchen with a save that lives in memory only.</summary>
 public abstract class KitchenFixture
 {
-    protected sealed class MemoryStore : ISaveStore
-    {
-        public SaveData Data;
-        public SaveData Load() => Data;
-        public void Save(SaveData data) => Data = data;
-        public void Delete() => Data = null;
-    }
-
-    protected MemoryStore Store { get; private set; }
+    protected MemorySaveStore Store { get; private set; }
     protected GameRoot Game { get; private set; }
 
     [UnitySetUp]
     public IEnumerator LoadKitchen()
     {
-        Store = new MemoryStore { Data = GameCatalog.Create().NewGame() };
+        Store = new MemorySaveStore { Data = GameCatalog.Create().NewGame() };
         yield return ReloadScene();
     }
 
@@ -37,10 +28,10 @@ public abstract class KitchenFixture
         GameRoot.SkipsTitle = false;
     }
 
-    protected IEnumerator ReloadScene()
+    protected IEnumerator ReloadScene(bool skipsTitle = true)
     {
         GameRoot.SaveStoreOverride = Store;
-        GameRoot.SkipsTitle = true;
+        GameRoot.SkipsTitle = skipsTitle;
         yield return SceneManager.LoadSceneAsync("Kitchen");
         yield return null;
         Game = Object.FindAnyObjectByType<GameRoot>();
@@ -49,12 +40,7 @@ public abstract class KitchenFixture
     /// <summary>Starts in an act with every upgrade up to it.</summary>
     protected IEnumerator LoadAct(int act, double money = 1e15)
     {
-        GameContent content = GameCatalog.Create();
-        Store.Data = content.NewGame();
-        Store.Data.Act = act;
-        Store.Data.Money = money;
-        Store.Data.Debt = content.Acts[act].Debt;
-        Store.Data.Upgrades = content.Acts.Take(act + 1).SelectMany(reached => reached.Upgrades).Select(upgrade => upgrade.Id).ToArray();
+        Store = MemorySaveStore.AtAct(act, money);
         yield return ReloadScene();
     }
 

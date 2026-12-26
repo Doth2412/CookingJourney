@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEngine;
 
 namespace CookingJourney.Editor
 {
@@ -13,6 +15,8 @@ namespace CookingJourney.Editor
         [MenuItem("Cooking Journey/Build for Windows")]
         public static void Run()
         {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>($"{KitchenAssets.Root}/UI/Icons/logo_burger.png");
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
