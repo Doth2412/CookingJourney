@@ -20,11 +20,14 @@ Dependencies only go up this table: Editor → Game → Core.
 
 ## How to add things
 
-- **Ingredient, dish, upgrade, customer or forecast:** add an entry in `ActOneContent`. An ingredient also needs a `FoodLook` entry (`KitchenAssets`) and a crate (`KitchenSceneBuilder`).
+- **Ingredient, dish, upgrade or letter:** add it to its act in `Core/Content` (`ActOne` to `ActFour`). Customers and forecasts are in `GameCatalog`, the two endings in `Endings`.
+- **An ingredient** also needs a `FoodLook` entry (`KitchenAssets`) and a crate (`KitchenSceneBuilder` or `ExpansionBuilder`). A customer also needs a look (`KitchenSceneBuilder.BuildCustomers`).
 - **New upgrade effect:** add a method to `Effects` and a value to `RestaurantStats`.
 - **New thing to click:** derive from `Interactable`.
+- **New tool in the hand:** derive from `Tool` and add a `ToolKind`.
+- **New machine:** add a `MachineSpec` through an upgrade, and place it in `ExpansionBuilder.BuildMachines`.
 - **Management section:** derive from `ManagementPanel`.
-- **Kitchen layout:** edit `KitchenSceneBuilder`, then run the menu item **Cooking Journey > Rebuild Kitchen Scene**. Rebuilding replaces the scene, so changes made by hand in it are lost.
+- **Kitchen layout:** `KitchenSceneBuilder` holds the first kitchen, which never moves. `ExpansionBuilder` holds what acts two to four add. `SceneKit.Show` says in which acts, and with which dish or upgrade, an object exists. After an edit, run the menu item **Cooking Journey > Rebuild Kitchen Scene**. Rebuilding replaces the scene, so changes made by hand in it are lost.
 
 ## Rules
 
@@ -37,5 +40,5 @@ Dependencies only go up this table: Editor → Game → Core.
 ## Tests
 
 Run them in Window > General > Test Runner.
-EditMode covers the rules, including a bot that finishes act one.
-PlayMode loads the Kitchen scene: a bot plays a whole day, and a virtual mouse cooks and serves a burger.
+EditMode covers the rules, including a bot that finishes the whole campaign.
+PlayMode loads the Kitchen scene in any act (`KitchenFixture.LoadAct`): bots play a day, use every tool and reach both endings.

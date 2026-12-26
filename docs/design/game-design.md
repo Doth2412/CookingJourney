@@ -1,7 +1,7 @@
 # CookingJourney: Tài liệu thiết kế game
 
-**Bản:** 0.2, 2026-12-27
-**Trạng thái:** chặng 1 chơi được bằng khối hộp. Chỗ nào bản chơi được khác tài liệu thì xem mục 17. Mọi con số là điểm xuất phát, sẽ chỉnh sau khi chơi thử.
+**Bản:** 0.3, 2026-12-27
+**Trạng thái:** cả bốn chặng và kết thúc chơi được bằng khối hộp. Chỗ nào bản chơi được khác tài liệu thì xem mục 17. Mọi con số là điểm xuất phát, sẽ chỉnh sau khi chơi thử.
 
 Mục đánh dấu **[Đề xuất]** là điều tôi tự chọn, bạn chưa duyệt. Danh sách đầy đủ ở mục 16.
 
@@ -452,23 +452,42 @@ Súng patty của chặng 3 có thể thử sớm bằng khối hộp ngay sau M
 
 ---
 
-## 17. Bản chặng 1 đang chơi được
+## 17. Bản đang chơi được
 
-M1 và M2 đã có, chạy trong scene `Kitchen`. Bảng này ghi chỗ làm khác các mục trên và lý do. Chơi thử thấy cách cũ hay hơn thì đổi lại.
+Cả bốn chặng, kết thúc và chế độ vô tận đã có, chạy trong scene `Kitchen`. Hình vẫn là khối hộp, tiếng và nhạc tạo bằng code. Bảng này ghi chỗ làm khác các mục trên và lý do. Chơi thử thấy cách cũ hay hơn thì đổi lại.
+
+### Số liệu thật
+
+| Chặng | Nợ phải trả |
+|---|---|
+| 1 | $800 |
+| 2 | $250.000 |
+| 3 | $90 triệu |
+| 4 | $15 tỷ |
+| Vô tận | Gấp 5 mỗi chủ nợ |
+
+Con bot trong `CampaignTests` chơi trọn game trong 49 / 41 / 39 ngày ở ba mức tay nghề 0,7 / 1,0 / 1,4. Nợ và giá nâng cấp ở chặng 2–4 cao hơn mục 7 vì với số cũ bot xong trong 27 ngày. Ở chặng 3–4, đứng yên cả ca kiếm được 30–60% so với khi chơi. Bot chỉ kiểm tra nhịp, **không** chứng minh game vui.
+
+### Khác tài liệu
 
 | Mục | Tài liệu | Bản hiện tại | Vì sao |
 |---|---|---|---|
-| 3 | Giữ Tab xem order | Phiếu order luôn hiện bên trái | Lúc nướng thịt bạn quay lưng với khách |
-| 3 | Thứ đang nhìn có viền sáng | Tâm ngắm to lên và có dòng chữ | Viền sáng làm cùng model ở M4 |
+| 3 | Giữ Tab xem order | 5 phiếu gấp nhất luôn hiện bên trái | Lúc nướng thịt bạn quay lưng với khách |
+| 3 | Thứ đang nhìn có viền sáng | Tâm ngắm to lên và có dòng chữ | Viền sáng làm cùng model |
+| 3 | Chỉ chuột trái, chuột phải | Thêm giữ **E** để nêm, phím **1–4** hoặc lăn chuột để đổi công cụ | Từ chặng 3 có nhiều công cụ |
+| 3, 10 | Kê bếp bằng R | Bỏ. Bếp tự mở rộng theo chặng, chỗ cũ đứng yên | Tay nhớ chỗ, không phải học lại |
 | 4.3 | Phô mai chảy trên chảo | Phô mai là một lớp như rau | Thử nhịp cơ bản trước |
 | 4.3 | Khoai: một rổ 4 phần, nguội sau 60 giây | Mỗi chỗ chiên 1 phần, không nguội | Thử nhịp cơ bản trước |
 | 4.3 | Giữ chuột rót nước | Bấm để rót, tự chảy, bấm để lấy khi vừa đầy | Dùng chung luật chín với bếp |
-| 5.1 | Xếp hàng rồi mới gọi món | 4 chỗ đứng cạnh nhau, ai tới cũng gọi món ngay | Thấy hết order để tự sắp thứ tự nấu |
+| 5.1 | Xếp hàng rồi mới gọi món | Khách tới chỗ trống là gọi món ngay | Thấy hết order để tự sắp thứ tự nấu |
 | 5.1 | Bấm nhặt tiền | Tiền tự vào ví, có số bay lên | Bớt một việc vặt |
-| 5.1 | Kiên nhẫn qua dáng người | Thanh kiên nhẫn và màu viền phiếu | Dáng người làm ở M4 |
+| 5.1 | Kiên nhẫn qua dáng người | Thanh kiên nhẫn và màu viền phiếu | Dáng người làm cùng model |
 | 6 | Menu và giá ở bảng phấn | Mọi thứ ở máy tính | Một chỗ, đỡ chạy |
 | 6.3 | Giao gấp sau 10 giây | Có ngay, giá gấp ba | Đỡ phải chờ |
-| 6.4 | 8 loại tin | 6 loại, chưa có ăn kiêng và cúp điện. "Bò tăng giá" thành mọi nguyên liệu tăng giá, thanh tra không phạt | Thêm sau |
+| 6.4 | Bò tăng giá, thanh tra phạt món hỏng | Mọi nguyên liệu tăng giá, thanh tra không phạt | Gọn luật |
+| 10 | Tàu đệm chạy vòng ở chặng 4 | Chưa có. Ném, bắn, hút thay cho việc đi | Chưa rõ có cần không |
+| 11 | Máy làm việc vặt trước | Máy làm món luôn, vì không có việc vặt nào | Xem hai dòng về mục 5.1 |
 | 12 | Có tiếng Anh | Chỉ tiếng Việt, một phần chữ còn nằm trong code | Tách ra trước khi dịch |
+| 12 | Vòng báo chín, màu cho người mù màu, đổi phím | Chưa có. Đã có FOV, độ nhạy, âm lượng, tắt rung, khách kiên nhẫn hơn | Làm sau |
 
-**Chưa có:** nhạc và tiếng thu thật (đang dùng tiếng tạo bằng code), rung lắc và nảy, các tùy chọn dễ tiếp cận ngoài độ nhạy chuột.
+**Chờ bạn:** chơi thử để biết nhịp có vui không, thu tiếng thật, và chọn cách làm model.
