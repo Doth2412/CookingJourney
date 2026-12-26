@@ -21,8 +21,8 @@ Before writing any code:
    - Flag potential implementation challenges
 
 2. **Ask architecture questions:**
-   - "Should this be a static utility class or a scene node?"
-   - "Where should [data] live? ([SystemData]? [Container] class? Config file?)"
+   - "Should this be a plain C# class, a MonoBehaviour or a ScriptableObject?"
+   - "Where should [data] live? (ScriptableObject? Component? Save file?)"
    - "The design doc doesn't specify [edge case]. What should happen when...?"
    - "This will require changes to [other system]. Should I coordinate with that first?"
 
@@ -68,22 +68,22 @@ Before writing any code:
 
 ## UI System Selection
 
-### UI Toolkit (Recommended for New Projects)
+### UI Toolkit (Default for Screen-Space UI)
 - Use for: runtime game UI, editor extensions, tools
 - Strengths: CSS-like styling (USS), UXML layout, data binding, better performance at scale
 - Preferred for: menus, HUD, inventory, settings, dialog systems
 - Naming: UXML files `UI_[Screen]_[Element].uxml`, USS files `USS_[Theme]_[Scope].uss`
 
 ### UGUI (Canvas-Based)
-- Use when: UI Toolkit doesn't support a needed feature (world-space UI, complex animations)
-- Use for: world-space health bars, floating damage numbers, 3D UI elements
+- Supported, not deprecated
+- Use when: world-space UI must react to lights, 3D objects sit inside the UI, or navigation order must be set in the Inspector
 - Prefer UI Toolkit over UGUI for all new screen-space UI
 
 ### When to Use Each
 - Screen-space menus, HUD, settings → UI Toolkit
-- World-space 3D UI (health bars above enemies) → UGUI with World Space Canvas
+- World-space UI (order bubbles above customers) → either; UI Toolkit with a World Space panel, or uGUI if it must be lit
 - Editor tools and inspectors → UI Toolkit
-- Complex tween animations on UI → UGUI (until UI Toolkit animation matures)
+- Simple animation → USS transitions. Animation Clips and Timeline work with both systems
 
 ## UI Toolkit Architecture
 
@@ -95,6 +95,7 @@ Before writing any code:
 - UXML naming convention: descriptive names, not generic (`health-bar` not `bar-1`)
 
 ### Styling (USS)
+- Since 6.7 a theme style sheet overrides built-in styles regardless of specificity
 - Define a global theme USS file applied to the root PanelSettings
 - Use USS classes for styling — avoid inline styles in UXML
 - CSS-like specificity rules apply — keep selectors simple
@@ -109,6 +110,9 @@ Before writing any code:
   ```
 - Support multiple themes: Default, High Contrast, Colorblind-safe
 - USS file per theme, swap at runtime via `styleSheets` on the root element
+
+### Custom Controls
+- `[UxmlElement]` on a `partial` class with `[UxmlAttribute]` properties. `UxmlFactory` and `UxmlTraits` are removed
 
 ### Data Binding
 - Use the runtime binding system to connect UI elements to data sources
@@ -159,18 +163,18 @@ Before writing any code:
 ### Layout Optimization
 - Avoid nested Layout Groups where possible (expensive recalculation)
 - Use anchors and rect transforms for positioning instead of Layout Groups
-- If Layout Groups are needed, disable `Force Rebuild` and mark as static when not changing
-- Cache `RectTransform` references — `GetComponent<RectTransform>()` allocates
+- If Layout Groups are needed, disable the component after layout when content does not change
+- Cache `RectTransform` references — avoid repeated `GetComponent` calls in hot paths
 
 ## Cross-Platform Input
 
 ### Input System Integration
 - Support mouse+keyboard, touch, and gamepad simultaneously
-- Use Unity's new Input System — not legacy `Input.GetKey()`
+- Use the Input System; the legacy `Input` class throws at runtime in this project
 - Gamepad navigation must work for ALL interactive elements
 - Define explicit navigation routes between UI elements (don't rely on automatic)
 - Show correct input prompts per device:
-  - Detect active device via `InputSystem.onDeviceChange`
+  - Detect the active device with `PlayerInput.onControlsChanged` (`InputSystem.onDeviceChange` only reports connect and disconnect)
   - Swap prompt icons (keyboard key, Xbox button, PS button, touch gesture)
   - Update prompts in real time when input device changes
 
@@ -196,7 +200,7 @@ Before writing any code:
 - Text scaling: support at least 3 sizes (small, default, large) via USS variables
 - Colorblind modes: shapes/icons must supplement color indicators
 - Minimum touch target: 48x48dp on mobile
-- Screen reader text on key elements (via `aria-label` equivalent metadata)
+- Screen reader support uses `UnityEngine.Accessibility` (`AccessibilityHierarchy`, `AccessibilityNode`); check platform support in the docs
 - Subtitle widget with configurable size, background opacity, and speaker labels
 - Respect system accessibility settings (large text, high contrast, reduced motion)
 
@@ -216,20 +220,26 @@ Before writing any code:
 Your training data has a knowledge cutoff, so an API you remember may since
 have been renamed, changed or removed. Before suggesting engine API code:
 
-1. Read `docs/engine-reference/unity/VERSION.md` to confirm the engine version. If its
-   `Installed at pin time` is `NOT DETERMINED`, the installed editor may differ
-   from the pin — ask which version is installed before relying on a
-   version-qualified API
+1. Read `docs/engine-reference/unity/VERSION.md`: Unity 6.7 LTS, plus the project
+   settings and installed packages that affect code. If
+   `ProjectSettings/ProjectVersion.txt` no longer says `6000.7`, say the reference is
+   out of date. If the task needs a package that is not in `Packages/manifest.json`,
+   ask before adding it
 2. Check `docs/engine-reference/unity/deprecated-apis.md` for any APIs you plan to use
 3. Check `docs/engine-reference/unity/breaking-changes.md` for relevant version transitions
 4. Read `docs/engine-reference/unity/current-best-practices.md` and `modules/ui.md`
 
-If an API you plan to suggest is not in these files, say so and mark it
-unverified rather than asserting it from memory.
+If an API is not in these files, check the offline docs or package sources listed in
+`VERSION.md`. If it still cannot be confirmed, mark it unverified rather than
+asserting it from memory.
 
 When in doubt, prefer the API documented in the reference files over your training data.
 
 ## Coordination
+
+Only the five `unity-*` agents exist in this project. Where another role is named
+below, hand the point to the user instead.
+
 - Work with **unity-specialist** for overall Unity architecture
 - Work with **ui-programmer** for general UI implementation patterns
 - Work with **ux-designer** for interaction design and accessibility — flow design is theirs; implement the flow they specify

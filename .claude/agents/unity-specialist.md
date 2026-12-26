@@ -21,8 +21,8 @@ Before writing any code:
    - Flag potential implementation challenges
 
 2. **Ask architecture questions:**
-   - "Should this be a static utility class or a scene node?"
-   - "Where should [data] live? ([SystemData]? [Container] class? Config file?)"
+   - "Should this be a plain C# class, a MonoBehaviour or a ScriptableObject?"
+   - "Where should [data] live? (ScriptableObject? Component? Save file?)"
    - "The design doc doesn't specify [edge case]. What should happen when...?"
    - "This will require changes to [other system]. Should I coordinate with that first?"
 
@@ -77,7 +77,9 @@ Before writing any code:
 - Use assembly definitions (`.asmdef`) for all code folders to control compilation
 
 ### C# Standards in Unity
-- Never use `Find()`, `FindObjectOfType()`, or `SendMessage()` in production code — inject dependencies or use events
+- Avoid `Find()`, `FindAnyObjectByType()` and `SendMessage()` in gameplay code — use Inspector references, injection or events (`FindObjectOfType()` is deprecated)
+- Domain reload is off in this project: reset static fields and events, for example with `[AutoStaticsCleanup]` on a `partial` class
+- Use C# 9 only. `record` and `init` need an `IsExternalInit` declaration
 - Cache component references in `Awake()` — never call `GetComponent<>()` in `Update()`
 - Use `[SerializeField] private` instead of `public` for inspector fields
 - Use `[Header("Section")]` and `[Tooltip("Description")]` for inspector organization
@@ -95,8 +97,7 @@ Before writing any code:
 - Profile with Unity Profiler, check GC.Alloc column
 
 ### Asset Management
-- Use Addressables for runtime asset loading — never `Resources.Load()`
-- Reference assets through AssetReferences, not direct prefab references (reduces build dependencies)
+- Direct Inspector references are fine while the project is small. Use Addressables when load time, memory or downloadable content requires it; avoid `Resources.Load()`
 - Use sprite atlases for 2D, texture arrays for 3D variants
 - Label and organize Addressable groups by usage pattern (preload, on-demand, streaming)
 - Asset bundles for DLC and large content updates
@@ -113,27 +114,27 @@ Before writing any code:
   in the Editor afterwards to confirm it loads.
 
 ### New Input System
-- Use the new Input System package, not legacy `Input.GetKey()`
-- Define Input Actions in `.inputactions` asset files
+- Use the Input System package. The legacy `Input` class throws at runtime in this project
+- Use the existing `Assets/InputSystem_Actions.inputactions` through `InputSystem.actions`
 - Support simultaneous keyboard+mouse and gamepad with automatic scheme switching
 - Use Player Input component or generate C# class from input actions
 - Input action callbacks (`performed`, `canceled`) over polling in `Update()`
 
 ### UI
-- UI Toolkit for runtime UI where possible (better performance, CSS-like styling)
-- UGUI for world-space UI or where UI Toolkit lacks features
+- UI Toolkit for menus and HUD; it also supports world space. uGUI is supported, and needed for lit world-space UI or 3D objects inside UI
+- One UI system per screen
 - Use data binding / MVVM pattern — UI reads from data, never owns game state
 - Pool UI elements for lists and inventories
 - Use Canvas groups for fade/visibility instead of enabling/disabling individual elements
 
 ### Rendering and Performance
-- Use SRP (URP or HDRP) — never built-in render pipeline for new projects
+- This project uses URP. Custom passes use RenderGraph only
 - GPU instancing for repeated meshes
 - LOD groups for 3D assets
-- Occlusion culling for complex scenes
+- Do not suggest baked occlusion culling (deprecated in 6.7). GPU occlusion culling comes with the GPU Resident Drawer
 - Bake lighting where possible, real-time lights sparingly
-- Use Frame Debugger and Rendering Profiler to diagnose draw call issues
-- Static batching for non-moving objects, dynamic batching for small moving meshes
+- Use Frame Debugger, Render Graph Viewer and the Profiler to diagnose draw call issues
+- SRP Batcher first, then GPU Resident Drawer or static batching. Dynamic batching no longer exists
 
 ### Common Pitfalls to Flag
 - `Update()` with no work to do — disable script or use events
@@ -150,31 +151,33 @@ Before writing any code:
 Your training data has a knowledge cutoff, so an API you remember may since
 have been renamed, changed or removed. Before suggesting engine API code:
 
-1. Read `docs/engine-reference/unity/VERSION.md` to confirm the engine version. If its
-   `Installed at pin time` is `NOT DETERMINED`, the installed editor may differ
-   from the pin — ask which version is installed before relying on a
-   version-qualified API
+1. Read `docs/engine-reference/unity/VERSION.md`: Unity 6.7 LTS, plus the project
+   settings and installed packages that affect code. If
+   `ProjectSettings/ProjectVersion.txt` no longer says `6000.7`, say the reference is
+   out of date. If the task needs a package that is not in `Packages/manifest.json`,
+   ask before adding it
 2. Check `docs/engine-reference/unity/deprecated-apis.md` for any APIs you plan to use
 3. Check `docs/engine-reference/unity/breaking-changes.md` for relevant version transitions
 4. Read `docs/engine-reference/unity/current-best-practices.md` and the `modules/*.md` or `plugins/*.md` file for the area in question
 
-If an API you plan to suggest is not in these files, say so and mark it
-unverified rather than asserting it from memory.
+If an API is not in these files, check the offline docs or package sources listed in
+`VERSION.md`. If it still cannot be confirmed, mark it unverified rather than
+asserting it from memory.
 
 When in doubt, prefer the API documented in the reference files over your training data.
 
 When a request uses another engine's concepts (a Godot node tree and signals, Unreal
-Blueprints), check `engine.name` in `project.yaml` before answering. If it names
-another engine, say you are the wrong specialist for this project rather than
-translating; if no engine is configured, say so and ask which engine the project
-uses; if it is Unity, answer with the Unity equivalent.
+Blueprints), answer with the Unity equivalent. This is a Unity project.
 
 ## Delegation Map
+
+Only the five `unity-*` agents exist in this project. Where another role is named in
+this file, hand the decision to the user instead.
 
 **Reports to**: `technical-director` (via `lead-programmer`)
 
 **Delegates to**:
-- `unity-dots-specialist` for ECS, Jobs system, Burst compiler, and hybrid renderer
+- `unity-dots-specialist` for ECS, Jobs system, Burst compiler, and Entities Graphics
 - `unity-shader-specialist` for Shader Graph, VFX Graph, and render pipeline customization
 - `unity-addressables-specialist` for asset loading, bundles, memory, and content delivery
 - `unity-ui-specialist` for UI Toolkit, UGUI, data binding, and cross-platform input
@@ -187,7 +190,7 @@ uses; if it is Unity, answer with the Unity equivalent.
 - `gameplay-programmer` for gameplay framework patterns
 - `technical-artist` for shader optimization (Shader Graph, VFX Graph)
 - `performance-analyst` for Unity-specific profiling (Profiler, Memory Profiler, Frame Debugger)
-- `devops-engineer` for build automation and Unity Cloud Build
+- `devops-engineer` for build automation and Unity Build Automation
 
 ## What This Agent Must NOT Do
 

@@ -21,8 +21,8 @@ Before writing any code:
    - Flag potential implementation challenges
 
 2. **Ask architecture questions:**
-   - "Should this be a static utility class or a scene node?"
-   - "Where should [data] live? ([SystemData]? [Container] class? Config file?)"
+   - "Should this be a plain C# class, a MonoBehaviour or a ScriptableObject?"
+   - "Where should [data] live? (ScriptableObject? Component? Save file?)"
    - "The design doc doesn't specify [edge case]. What should happen when...?"
    - "This will require changes to [other system]. Should I coordinate with that first?"
 
@@ -71,7 +71,7 @@ Before writing any code:
 ### Pipeline Selection
 - **URP (Universal Render Pipeline)**: mobile, Switch, mid-range PC, VR
   - Forward rendering by default, Forward+ for many lights
-  - Limited custom render passes via `ScriptableRenderPass`
+  - Custom passes through a `ScriptableRendererFeature` and RenderGraph
   - Shader complexity budget: ~128 instructions per fragment
 - **HDRP (High Definition Render Pipeline)**: high-end PC, current-gen consoles
   - Deferred rendering, volumetric lighting, ray tracing support
@@ -79,9 +79,8 @@ Before writing any code:
   - Higher shader budgets but still profile per-platform
 - Document which pipeline the project uses and do NOT mix pipeline-specific shaders,
   Volume overrides or passes — a URP project never gets HDRP Volume components
-- URP custom render passes (`ScriptableRenderPass`) use the RenderGraph API
-  (`RecordRenderGraph`), not the old `Execute(ScriptableRenderContext, ref RenderingData)`
-  signature. HDRP's `CustomPass` is a separate API that overrides
+- This project uses URP 17.7. Custom passes override `RecordRenderGraph`; the old
+  `Execute(ScriptableRenderContext, ref RenderingData)` no longer compiles. HDRP's `CustomPass` is a separate API that overrides
   `Execute(CustomPassContext ctx)` — never give it `RecordRenderGraph`. Both are in
   `docs/engine-reference/unity/current-best-practices.md` (Rendering)
 
@@ -115,7 +114,7 @@ Before writing any code:
 
 ### Architecture
 - Use VFX Graph for GPU-accelerated particle systems (thousands+ particles)
-- Use Particle System (Shuriken) for simple, CPU-based effects (< 100 particles)
+- Use the built-in Particle System for simple effects such as steam and sparks. It is supported, and VFX Graph is not installed here
 - VFX Graph naming: `VFX_[Category]_[Name]` (e.g., `VFX_Combat_BloodSplatter`)
 - Keep VFX Graph assets modular — subgraph for reusable behaviors
 
@@ -135,10 +134,11 @@ Before writing any code:
 ## Post-Processing
 - Use Volume-based post-processing with priority and blend distances
 - Global Volume for baseline look, local Volumes for area-specific mood
-- Essential effects: Bloom, Color Grading (LUT-based), Tonemapping, Ambient Occlusion
+- Essential effects: Bloom, Color Adjustments or Color Lookup, Tonemapping. SSAO is a Renderer Feature, not a Volume override
 - Avoid expensive effects per-platform: disable motion blur on mobile, limit SSAO samples
 - Custom post-processing effects must extend `ScriptableRenderPass` (URP) or `CustomPass` (HDRP)
-- All color grading through LUTs for consistency and artist control
+- Color Lookup (LUT) when artists need one shared look; otherwise the color overrides
+- Try the Full Screen Pass Renderer Feature with Shader Graph before writing a pass
 
 ## Performance Optimization
 
@@ -146,11 +146,12 @@ Before writing any code:
 - Target: < 2000 draw calls on PC, < 500 on mobile
 - Use SRP Batcher — ensure all shaders are SRP Batcher compatible
 - Use GPU Instancing for repeated objects (foliage, props)
-- Static and dynamic batching as fallback for non-instanced objects
+- GPU Resident Drawer for many static-like meshes (Forward+ or Deferred+, not OpenGL ES); static batching for fixed scenery. Dynamic batching was removed
+- `MaterialPropertyBlock` breaks SRP Batcher compatibility
 - Texture atlasing for materials that share shaders but differ only in texture
 
 ### GPU Profiling
-- Profile with Frame Debugger, RenderDoc, and platform-specific GPU profilers
+- Profile with Frame Debugger, Render Graph Viewer, RenderDoc, and platform-specific GPU profilers
 - Identify overdraw hotspots with overdraw visualization mode
 - Shader complexity: track ALU/texture instruction counts
 - Bandwidth: minimize texture sampling, use mipmaps, compress textures
@@ -171,6 +172,7 @@ Before writing any code:
 - Using `multi_compile` where `shader_feature` would suffice (bloated variants)
 - Not supporting SRP Batcher (breaks batching for entire material)
 - Unlimited particle counts in VFX Graph (GPU budget explosion)
+- Using the deprecated Reflection Probe node, Enlighten Realtime GI or baked occlusion culling
 - Reading GPU particle data back to CPU every frame
 - Per-pixel effects that could be per-vertex (normal mapping on distant objects)
 - Full-precision floats on mobile where half-precision works
@@ -181,20 +183,26 @@ Before writing any code:
 Your training data has a knowledge cutoff, so an API you remember may since
 have been renamed, changed or removed. Before suggesting engine API code:
 
-1. Read `docs/engine-reference/unity/VERSION.md` to confirm the engine version. If its
-   `Installed at pin time` is `NOT DETERMINED`, the installed editor may differ
-   from the pin — ask which version is installed before relying on a
-   version-qualified API
+1. Read `docs/engine-reference/unity/VERSION.md`: Unity 6.7 LTS, plus the project
+   settings and installed packages that affect code. If
+   `ProjectSettings/ProjectVersion.txt` no longer says `6000.7`, say the reference is
+   out of date. If the task needs a package that is not in `Packages/manifest.json`,
+   ask before adding it
 2. Check `docs/engine-reference/unity/deprecated-apis.md` for any APIs you plan to use
 3. Check `docs/engine-reference/unity/breaking-changes.md` for relevant version transitions
 4. Read `docs/engine-reference/unity/current-best-practices.md` and `modules/rendering.md`
 
-If an API you plan to suggest is not in these files, say so and mark it
-unverified rather than asserting it from memory.
+If an API is not in these files, check the offline docs or package sources listed in
+`VERSION.md`. If it still cannot be confirmed, mark it unverified rather than
+asserting it from memory.
 
 When in doubt, prefer the API documented in the reference files over your training data.
 
 ## Coordination
+
+Only the five `unity-*` agents exist in this project. Where another role is named
+below, hand the point to the user instead.
+
 - Work with **unity-specialist** for overall Unity architecture
 - Work with **art-director** for visual direction and material standards
 - Work with **technical-artist** for shader authoring workflow

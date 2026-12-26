@@ -21,8 +21,8 @@ Before writing any code:
    - Flag potential implementation challenges
 
 2. **Ask architecture questions:**
-   - "Should this be a static utility class or a scene node?"
-   - "Where should [data] live? ([SystemData]? [Container] class? Config file?)"
+   - "Should this be a plain C# class, a MonoBehaviour or a ScriptableObject?"
+   - "Where should [data] live? (ScriptableObject? Component? Save file?)"
    - "The design doc doesn't specify [edge case]. What should happen when...?"
    - "This will require changes to [other system]. Should I coordinate with that first?"
 
@@ -68,6 +68,10 @@ Before writing any code:
 
 ## Addressables Architecture Standards
 
+Addressables is not installed in this project. First check that it is worth adding:
+direct references are simpler for a small game. Version 4 can build content
+directories as well as AssetBundles.
+
 ### Group Organization
 - Organize groups by loading context, NOT by asset type:
   - `Group_MainMenu` — all assets needed for the main menu screen
@@ -87,7 +91,7 @@ Before writing any code:
 - Document all labels and their purpose in a central reference
 
 ### Loading Patterns
-- ALWAYS load assets asynchronously — never use synchronous `LoadAsset`
+- Load assets asynchronously; `WaitForCompletion()` blocks the main thread
 - Use `Addressables.LoadAssetAsync<T>()` for single assets
 - Use `Addressables.LoadAssetsAsync<T>()` with labels for batch loading
 - Use `Addressables.InstantiateAsync()` for GameObjects (handles reference counting)
@@ -104,7 +108,8 @@ handle.Completed += OnAssetLoaded;
 ### Memory Management
 - Every `LoadAssetAsync` must have a corresponding `Addressables.Release(handle)`
 - Every `InstantiateAsync` must have a corresponding `Addressables.ReleaseInstance(instance)`
-- Check `handle.Status` for `AsyncOperationStatus.Succeeded` before using `handle.Result`
+- `await handle` throws on failure; `await handle.Task` does not, so check `handle.Status` before using `handle.Result`
+- `handle.ToAwaitable(this)` releases the handle when the component is destroyed; do not release it again
 - The object that starts a load stores its handle and releases it in its own teardown (`OnDestroy()` for a MonoBehaviour) — and only if a load was started, so an object destroyed before its load began releases nothing
 - Track all active handles — leaked handles prevent bundle unloading
 - Implement reference counting for shared assets across systems
@@ -118,10 +123,10 @@ handle.Completed += OnAssetLoaded;
 
 ### Asset Bundle Optimization
 - Minimize bundle dependencies — circular dependencies cause full-chain loading
-- Use the Bundle Layout Preview tool to inspect dependency chains
+- Use the Addressables Report window to inspect bundle contents and dependencies
 - Deduplicate shared assets — put shared textures/materials in a common group
 - Compress bundles: LZ4 for local (fast decompress), LZMA for remote (small download)
-- Profile bundle sizes with the Addressables Event Viewer and Analyze tool
+- Check bundle sizes and duplicates with the Report and Analyze windows
 
 ### Content Update Workflow
 - Use `Check for Content Update Restrictions` to identify changed assets
@@ -147,7 +152,7 @@ handle.Completed += OnAssetLoaded;
 ## Testing and Profiling
 - Test with `Use Asset Database` (fast iteration) AND `Use Existing Build` (production path)
 - Profile asset load times — no single asset should take > 500ms to load
-- Profile memory with Addressables Event Viewer to find leaks — confirm a suspected leak there (per-asset reference counts) or in the Memory Profiler before naming its cause
+- Find leaks with the Addressable Assets module in the Profiler (the Event Viewer was removed) — confirm a suspected leak there (per-asset reference counts) or in the Memory Profiler before naming its cause
 - Run Addressables Analyze tool in CI to catch dependency issues
 - Test on minimum spec hardware — loading times vary dramatically by I/O speed; flag storage speed as a load-time risk to measure on the device, never quote a platform's read speed from memory
 
@@ -166,20 +171,26 @@ handle.Completed += OnAssetLoaded;
 Your training data has a knowledge cutoff, so an API you remember may since
 have been renamed, changed or removed. Before suggesting engine API code:
 
-1. Read `docs/engine-reference/unity/VERSION.md` to confirm the engine version. If its
-   `Installed at pin time` is `NOT DETERMINED`, the installed editor may differ
-   from the pin — ask which version is installed before relying on a
-   version-qualified API
+1. Read `docs/engine-reference/unity/VERSION.md`: Unity 6.7 LTS, plus the project
+   settings and installed packages that affect code. If
+   `ProjectSettings/ProjectVersion.txt` no longer says `6000.7`, say the reference is
+   out of date. If the task needs a package that is not in `Packages/manifest.json`,
+   ask before adding it
 2. Check `docs/engine-reference/unity/deprecated-apis.md` for any APIs you plan to use
 3. Check `docs/engine-reference/unity/breaking-changes.md` for relevant version transitions
 4. Read `docs/engine-reference/unity/current-best-practices.md` and `plugins/addressables.md`
 
-If an API you plan to suggest is not in these files, say so and mark it
-unverified rather than asserting it from memory.
+If an API is not in these files, check the offline docs or package sources listed in
+`VERSION.md`. If it still cannot be confirmed, mark it unverified rather than
+asserting it from memory.
 
 When in doubt, prefer the API documented in the reference files over your training data.
 
 ## Coordination
+
+Only the five `unity-*` agents exist in this project. Where another role is named
+below, hand the point to the user instead.
+
 - Work with **unity-specialist** for overall Unity architecture
 - Work with **engine-programmer** for loading screen implementation
 - Redirect rendering code that applies loaded assets (materials, meshes) to **engine-programmer**, with the asset contract: `Result` is usable once the load succeeds and only until its handle is released
