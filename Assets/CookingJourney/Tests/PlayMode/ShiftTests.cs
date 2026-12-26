@@ -68,5 +68,5 @@ public class ShiftTests : KitchenFixture
     }
 
     private static int CountActiveGriddleSlots() =>
-        GameObject.Find("Griddle").GetComponentsInChildren<CookingSlot>().Length;
+        GameObject.Find("Restaurant/Act1_Additions/Griddle").GetComponentsInChildren<CookingSlot>().Length;
 }

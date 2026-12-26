@@ -145,8 +145,8 @@ public class LaterActTests : KitchenFixture
         Assert.AreEqual(act + 1, Game.Session.Campaign.ActIndex);
         Assert.AreEqual(act + 1, Store.Data.Act, "the new act is saved");
         Assert.IsTrue(IsOpen("letter"));
-        Assert.IsNotNull(GameObject.Find(new[] { "Restaurant", "Complex", "Megastructure" }[act]));
-        Assert.IsNull(GameObject.Find("First shop"));
+        Assert.IsNotNull(GameObject.Find($"Act{act + 2}_Room"));
+        Assert.IsNull(GameObject.Find("Act1_Room"));
     }
 
     [UnityTest]
@@ -162,7 +162,7 @@ public class LaterActTests : KitchenFixture
         Assert.IsTrue(Game.Session.Campaign.IsEpilogue);
         CloseAllScreens();
         yield return null;
-        Assert.IsNotNull(GameObject.Find("First shop"), "the old counter is back");
+        Assert.IsNotNull(GameObject.Find("Act1_Room"), "the old counter is back");
         Assert.AreEqual(Ending.ReturnedRecipe, Store.Data.Ending);
 
         var bot = new KitchenBot();
@@ -189,7 +189,7 @@ public class LaterActTests : KitchenFixture
         Game.Session.Campaign.KeepRecipe();
         yield return null;
         Assert.IsTrue(Game.Session.Campaign.IsEndless);
-        Assert.IsNotNull(GameObject.Find("Megastructure"));
+        Assert.IsNotNull(GameObject.Find("Act4_Room"));
         CloseAllScreens();
         Game.Session.Debt.Pay();
         yield return null;

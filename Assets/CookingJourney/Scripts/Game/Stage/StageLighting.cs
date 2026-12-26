@@ -1,30 +1,15 @@
-using System;
 using UnityEngine;
 
 namespace CookingJourney.Game
 {
-    /// <summary>The sun and the sky of each act.</summary>
+    /// <summary>Gives the sun and the sky the mood of a room.</summary>
     public sealed class StageLighting : MonoBehaviour
     {
-        [Serializable]
-        private struct Mood
-        {
-            public Color sky;
-            public Color sun;
-            public float sunIntensity;
-            public Color above;
-            public Color around;
-            public Color below;
-        }
-
         [SerializeField] private Light sun;
         [SerializeField] private Camera playerCamera;
-        [Tooltip("One entry per act.")]
-        [SerializeField] private Mood[] moods;
 
-        public void Show(int stage)
+        public void Show(ActRoom.Mood mood)
         {
-            Mood mood = moods[stage];
             playerCamera.backgroundColor = mood.sky;
             sun.color = mood.sun;
             sun.intensity = mood.sunIntensity;

@@ -17,6 +17,7 @@ namespace CookingJourney.Editor
         public FoodLook FoodLook { get; }
         public SoundBank SoundBank { get; }
         public IconSet Icons { get; }
+        public RestaurantPlan Plan { get; }
         public PanelSettings PanelSettings { get; }
         public VisualTreeAsset GameUi { get; } = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>($"{Root}/UI/Game.uxml");
         public Material Smoke { get; }
@@ -39,6 +40,7 @@ namespace CookingJourney.Editor
             SoundBank = AudioAssets.FillBank(LoadOrCreate<SoundBank>("Data/SoundBank.asset"));
             Icons = LoadOrCreate<IconSet>("Data/Icons.asset").SetArray("icons", AssetDatabase.FindAssets("t:Texture2D", new[] { $"{Root}/UI/Icons" })
                 .Select(id => AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(id))).ToArray());
+            Plan = LoadOrCreate<RestaurantPlan>("Data/RestaurantPlan.asset");
             PanelSettings = CreatePanelSettings();
             PostProcessing = CreatePostProcessing();
         }
@@ -171,9 +173,10 @@ namespace CookingJourney.Editor
             return asset;
         }
 
-        private static void CreateFolder(string name)
+        public static void CreateFolder(string name)
         {
-            if (!AssetDatabase.IsValidFolder($"{Root}/{name}")) AssetDatabase.CreateFolder(Root, name);
+            string path = $"{Root}/{name}";
+            if (!AssetDatabase.IsValidFolder(path)) AssetDatabase.CreateFolder(System.IO.Path.GetDirectoryName(path), System.IO.Path.GetFileName(path));
         }
     }
 }

@@ -13,19 +13,13 @@ using UnityEngine.UIElements;
 namespace CookingJourney.Editor
 {
     /// <summary>
-    /// Builds the whole restaurant from the models in ArtSource and invisible colliders. Running it again replaces the scene,
-    /// so change this file or <see cref="ExpansionBuilder"/> instead of moving things by hand.
+    /// Builds the scene around the restaurant: player, customers, light, sound and UI. The restaurant itself is not in the scene.
+    /// <see cref="RestaurantLayout"/> puts it together from the prefabs that <see cref="ActPrefabs"/> wrote.
     /// </summary>
     public sealed class KitchenSceneBuilder
     {
         private const string ScenePath = KitchenAssets.Root + "/Scenes/Kitchen.unity";
-        private const float CounterHeight = 1f;
-        private const float CounterZ = 0.9f;
-
-        private readonly SceneKit kit = new SceneKit();
-        private readonly ExpansionBuilder expansion;
-
-        private KitchenSceneBuilder() => expansion = new ExpansionBuilder(kit);
+        private readonly KitchenAssets assets = new KitchenAssets();
 
         [MenuItem("Cooking Journey/Rebuild Kitchen Scene")]
         public static void Rebuild()
@@ -47,53 +41,36 @@ namespace CookingJourney.Editor
         {
             Light sun = BuildSun();
             BuildPostProcessing();
-            BuildRoom();
-            kit.Griddle("Griddle", new Vector3(-0.4f, SceneKit.BenchHeight, SceneKit.BackZ), 3);
-            kit.Show(kit.Fryer(new Vector3(0.95f, SceneKit.BenchHeight, SceneKit.BackZ)), recipe: "fries");
-            BuildDrinkMachine();
-            BuildCrates();
-            foreach (float x in new[] { -1.2f, 0f }) SceneKit.Board(new Vector3(x, CounterHeight + 0.015f, CounterZ - 0.08f));
-            ManagementComputer computer = BuildSmallStations();
-            BuildFirstShopProps();
-            expansion.Build();
-
             KitchenAudio sounds = BuildAudio();
             Juice juice = null;
             (PlayerController player, PlayerInteractor interactor, PlayerHand hand, Camera camera) = BuildPlayer(ref juice);
             player.gameObject.AddComponent<Footsteps>().Set("kitchenAudio", sounds);
             CustomerLine customers = BuildCustomers();
             BuildMurmur(customers);
-            BuildRoot(computer, sounds, juice, player, interactor, hand, BuildLighting(sun, camera), camera, customers);
+            RestaurantLayout layout = BuildRestaurant(player, BuildLighting(sun, camera));
+            BuildRoot(layout, sounds, juice, player, interactor, hand, camera, customers);
         }
 
-        private void BuildRoot(ManagementComputer computer, KitchenAudio sounds, Juice juice, PlayerController player,
-            PlayerInteractor interactor, PlayerHand hand, StageLighting lighting, Camera camera, CustomerLine customers)
+        private RestaurantLayout BuildRestaurant(PlayerController player, StageLighting lighting) =>
+            new GameObject("Restaurant").AddComponent<RestaurantLayout>()
+                .Set("plan", assets.Plan)
+                .Set("player", player)
+                .Set("lighting", lighting);
+
+        private void BuildRoot(RestaurantLayout layout, KitchenAudio sounds, Juice juice, PlayerController player,
+            PlayerInteractor interactor, PlayerHand hand, Camera camera, CustomerLine customers)
         {
             var root = new GameObject("Game");
             var document = root.AddComponent<UIDocument>();
-            document.panelSettings = kit.Assets.PanelSettings;
-            document.visualTreeAsset = kit.Assets.GameUi;
-            var layout = root.AddComponent<RestaurantLayout>()
-                .SetArray("griddles", kit.Griddles)
-                .Set("player", player)
-                .Set("customers", customers)
-                .Set("lighting", lighting)
-                .SetArray("objects", kit.StageObjects, (element, item) =>
-                {
-                    element.FindPropertyRelative("target").objectReferenceValue = item.target;
-                    element.FindPropertyRelative("firstStage").intValue = item.firstStage;
-                    element.FindPropertyRelative("lastStage").intValue = item.lastStage;
-                    element.FindPropertyRelative("recipeId").stringValue = item.recipeId;
-                    element.FindPropertyRelative("upgradeId").stringValue = item.upgradeId;
-                    element.FindPropertyRelative("minSpots").intValue = item.minSpots;
-                });
+            document.panelSettings = assets.PanelSettings;
+            document.visualTreeAsset = assets.GameUi;
             var deliveries = root.AddComponent<DeliveryService>()
-                .SetArray("stations", kit.Machines)
+                .Set("restaurant", layout)
                 .Set("customers", customers)
                 .Set("droneModel", KitchenAssets.Model("drone"));
             root.AddComponent<GameRoot>()
-                .Set("foodLook", kit.Assets.FoodLook)
-                .Set("icons", kit.Assets.Icons)
+                .Set("foodLook", assets.FoodLook)
+                .Set("icons", assets.Icons)
                 .Set("kitchenAudio", sounds)
                 .Set("music", BuildMusic())
                 .Set("juice", juice)
@@ -104,35 +81,20 @@ namespace CookingJourney.Editor
                 .Set("customers", customers)
                 .Set("deliveries", deliveries)
                 .Set("layout", layout)
-                .Set("codeBoard", expansion.CodeBoard)
                 .Set("titleView", BuildTitleView(camera))
-                .Set("computer", computer)
                 .Set("document", document);
         }
 
-        /// <summary>The restaurant is seen from the customers' side. It stays right of the title, so each shot looks past its middle.</summary>
         private static TitleView BuildTitleView(Camera playerCamera)
         {
             var root = new GameObject("Title view");
             Camera camera = AddCamera(root);
             camera.fieldOfView = 55;
             camera.enabled = false;
-            var shots = new (Vector3 from, Vector3 lookAt)[]
-            {
-                (new Vector3(-0.6f, 1.75f, 5.2f), new Vector3(1.1f, 1.25f, 0)),
-                (new Vector3(-1.5f, 2.6f, 10.5f), new Vector3(2.4f, 1.3f, 1)),
-                (new Vector3(-3, 4.8f, 17), new Vector3(4, 1.6f, 1)),
-                (new Vector3(-3.5f, 5.5f, 20), new Vector3(5, 2.6f, 1))
-            };
             return root.AddComponent<TitleView>()
                 .Set("titleCamera", camera)
                 .Set("playerCamera", playerCamera)
-                .Set("heldThings", playerCamera.transform.Find("Held things").gameObject)
-                .SetArray("shots", shots, (element, shot) =>
-                {
-                    element.FindPropertyRelative("from").vector3Value = shot.from;
-                    element.FindPropertyRelative("lookAt").vector3Value = shot.lookAt;
-                });
+                .Set("heldThings", playerCamera.transform.Find("Held things").gameObject);
         }
 
         private static Camera AddCamera(GameObject owner)
@@ -174,101 +136,15 @@ namespace CookingJourney.Editor
         {
             var volume = new GameObject("Post processing").AddComponent<Volume>();
             volume.isGlobal = true;
-            volume.sharedProfile = kit.Assets.PostProcessing;
+            volume.sharedProfile = assets.PostProcessing;
         }
 
         private static StageLighting BuildLighting(Light sun, Camera camera)
         {
-            // Sky, sun, sun strength, then the light from above, around and below.
-            var moods = new (string sky, string sun, float strength, string above, string around, string below)[]
-            {
-                ("#8ED1F0", "#FFF0D6", 0.95f, "#C4C8D2", "#C2B6AC", "#A89286"),
-                ("#A9DDF2", "#FFE9C8", 0.95f, "#C8C4C6", "#C2B4A8", "#A88C80"),
-                ("#9DB8EA", "#F6F4FF", 0.62f, "#A4A9BC", "#A2A6B8", "#8A8AA0"),
-                ("#0D0B24", "#EAE4FF", 0.9f, "#B4ACDA", "#A9A2CC", "#8078B0")
-            };
             return new GameObject("Lighting").AddComponent<StageLighting>()
                 .Set("sun", sun)
-                .Set("playerCamera", camera)
-                .SetArray("moods", moods, (element, mood) =>
-                {
-                    element.FindPropertyRelative("sky").colorValue = KitchenAssets.ParseColor(mood.sky);
-                    element.FindPropertyRelative("sun").colorValue = KitchenAssets.ParseColor(mood.sun);
-                    element.FindPropertyRelative("sunIntensity").floatValue = mood.strength;
-                    element.FindPropertyRelative("above").colorValue = KitchenAssets.ParseColor(mood.above);
-                    element.FindPropertyRelative("around").colorValue = KitchenAssets.ParseColor(mood.around);
-                    element.FindPropertyRelative("below").colorValue = KitchenAssets.ParseColor(mood.below);
-                });
+                .Set("playerCamera", camera);
         }
-
-        private void BuildRoom()
-        {
-            Transform kitchen = SceneKit.Model("first_kitchen", null, Vector3.zero).transform;
-            kitchen.name = "First kitchen";
-            SceneKit.Solid(kitchen, "Kitchen floor", new Vector3(0, -0.05f, -0.7f), new Vector3(6, 0.1f, 3.4f));
-            SceneKit.Solid(kitchen, "Back wall", new Vector3(0, 1.5f, -2.44f), new Vector3(6, 3, 0.1f));
-            SceneKit.Solid(kitchen, "Counter", new Vector3(0, CounterHeight / 2, CounterZ), new Vector3(6, CounterHeight, 0.6f));
-            SceneKit.Solid(kitchen, "Back bench", new Vector3(0, 0.44f, SceneKit.BackZ - 0.1f), new Vector3(5.9f, 0.88f, 0.9f));
-            SceneKit.Solid(kitchen, "Side shelf", new Vector3(-2.65f, 0.4f, -0.4f), new Vector3(0.6f, 0.8f, 1.9f));
-
-            Transform shop = kit.Show(SceneKit.Model("shop_1", null, Vector3.zero), to: 0).transform;
-            shop.name = "First shop";
-            SceneKit.Solid(shop, "Shop floor", new Vector3(0, -0.05f, 3.5f), new Vector3(6, 0.1f, 5f));
-            SceneKit.Solid(shop, "Left wall", new Vector3(-3.05f, 1.5f, 1.75f), new Vector3(0.1f, 3, 8.5f));
-            SceneKit.Solid(shop, "Right wall", new Vector3(3.05f, 1.5f, 1.75f), new Vector3(0.1f, 3, 8.5f));
-            SceneKit.Solid(shop, "Front wall left", new Vector3(-1.9f, 1.5f, 6.05f), new Vector3(2.4f, 3, 0.1f));
-            SceneKit.Solid(shop, "Front wall right", new Vector3(1.9f, 1.5f, 6.05f), new Vector3(2.4f, 3, 0.1f));
-        }
-
-        private void BuildDrinkMachine()
-        {
-            var position = new Vector3(2.1f, SceneKit.BenchHeight, SceneKit.BackZ);
-            Transform machine = SceneKit.Point(null, "Drink machine", position);
-            SceneKit.Model("drink_machine", machine, position);
-            SceneKit.Solid(machine, "Body", position + new Vector3(0, 0.38f, -0.16f), new Vector3(0.62f, 0.76f, 0.32f));
-            CookingSlot slot = kit.Slot(machine, "Tap", new Vector3(0, 0.045f, 0.13f), new Vector3(0.45f, 0.4f, 0.3f), "Pour", true, "soda");
-            machine.gameObject.AddComponent<CookingStation>().SetArray("slots", new[] { slot });
-            kit.Show(machine.gameObject, recipe: "soda");
-        }
-
-        private void BuildCrates()
-        {
-            const float towardsPlayer = 90;
-            var shelf = new Vector3(-2.6f, 0.8f, 0);
-            SceneKit.Crate("patty", new Vector3(-1.45f, SceneKit.BenchHeight, SceneKit.BackZ));
-            SceneKit.Crate("bun", shelf + Vector3.forward * 0.3f, towardsPlayer);
-            kit.Show(SceneKit.Crate("cheese", shelf + Vector3.back * 0.15f, towardsPlayer), recipe: "cheeseburger");
-            kit.Show(SceneKit.Crate("lettuce", shelf + Vector3.back * 0.6f, towardsPlayer), recipe: "garden");
-            kit.Show(SceneKit.Crate("tomato", shelf + Vector3.back * 1.05f, towardsPlayer), recipe: "garden");
-            kit.Show(SceneKit.Crate("fries", new Vector3(1.6f, SceneKit.BenchHeight, SceneKit.BackZ)), recipe: "fries");
-        }
-
-        private static ManagementComputer BuildSmallStations()
-        {
-            SceneKit.Station("Trash bin", "trash_bin", new Vector3(2.7f, 0, -0.4f), Vector3.up * 0.35f, new Vector3(0.45f, 0.7f, 0.45f))
-                .AddComponent<TrashBin>();
-            SceneKit.Station("Service bell", "bell", new Vector3(1.1f, CounterHeight + 0.05f, CounterZ - 0.1f), Vector3.zero, new Vector3(0.2f, 0.14f, 0.2f))
-                .AddComponent<ServiceBell>();
-
-            GameObject sign = SceneKit.Station("Open sign", "open_sign", new Vector3(1.75f, CounterHeight + 0.2f, CounterZ - 0.1f),
-                Vector3.zero, new Vector3(0.56f, 0.38f, 0.08f));
-            sign.AddComponent<OpenSign>().Set("sign", sign.transform.GetChild(0).Find("Board"));
-
-            return SceneKit.Station("Computer", "computer", new Vector3(2.6f, CounterHeight + 0.22f, CounterZ - 0.02f),
-                Vector3.zero, new Vector3(0.52f, 0.44f, 0.42f)).AddComponent<ManagementComputer>();
-        }
-
-        /// <summary>Things that show the player what each shop upgrade bought.</summary>
-        private void BuildFirstShopProps()
-        {
-            FirstProp("sign", "shop_sign", new Vector3(0, 2.72f, 5.93f));
-            FirstProp("neon", "neon", new Vector3(0, 2.28f, 5.85f));
-            FirstProp("flyers", "flyers", new Vector3(-2.97f, 1.75f, 2.35f));
-            FirstProp("chairs", "chairs", new Vector3(2.65f, 0, 4));
-        }
-
-        private void FirstProp(string upgradeId, string model, Vector3 position) =>
-            kit.Show(SceneKit.Model(model, null, position), to: 0, upgrade: upgradeId).name = $"Prop {upgradeId}";
 
         private (PlayerController, PlayerInteractor, PlayerHand, Camera) BuildPlayer(ref Juice juice)
         {
@@ -326,7 +202,7 @@ namespace CookingJourney.Editor
 
         private ParticleSystem BuildCrumbs(GameObject parent)
         {
-            ParticleSystem crumbs = kit.Particles(parent);
+            ParticleSystem crumbs = SceneKit.Particles(parent, assets.Smoke);
             ParticleSystem.MainModule main = crumbs.main;
             main.gravityModifier = 0.8f;
             ParticleSystem.ShapeModule shape = crumbs.shape;
@@ -337,7 +213,6 @@ namespace CookingJourney.Editor
         private CustomerLine BuildCustomers()
         {
             var line = new GameObject("Customers");
-            Transform[] doors = expansion.Doors.Select((position, act) => SceneKit.Point(line.transform, $"Door {act + 1}", position)).ToArray();
             CustomerLook[] looks =
             {
                 Look("neighbour", "neighbour", 1.95f),
@@ -352,8 +227,6 @@ namespace CookingJourney.Editor
             };
             return line.AddComponent<CustomerLine>()
                 .Set("avatarPrefab", BuildCustomerPrefab())
-                .SetArray("doors", doors)
-                .SetArray("spots", kit.Spots)
                 .SetArray("looks", looks, (element, look) =>
                 {
                     element.FindPropertyRelative("customerId").stringValue = look.customerId;
@@ -394,13 +267,13 @@ namespace CookingJourney.Editor
                 voice.minDistance = 2;
                 return voice;
             }).ToArray();
-            return root.AddComponent<KitchenAudio>().Set("bank", kit.Assets.SoundBank).SetArray("voices", voices);
+            return root.AddComponent<KitchenAudio>().Set("bank", assets.SoundBank).SetArray("voices", voices);
         }
 
         private MusicPlayer BuildMusic()
         {
             var root = new GameObject("Music");
-            var music = root.AddComponent<MusicPlayer>().Set("bank", kit.Assets.SoundBank);
+            var music = root.AddComponent<MusicPlayer>().Set("bank", assets.SoundBank);
             foreach (string layer in new[] { "bed", "drums", "melody", "sparkle" }) music.Set(layer, Loop(root, null));
             return music;
         }

@@ -8,7 +8,7 @@ namespace CookingJourney.Game
     /// <summary>Shows every delivery of the running shift.</summary>
     public sealed class DeliveryService : MonoBehaviour
     {
-        [SerializeField] private MachineStation[] stations;
+        [SerializeField] private RestaurantLayout restaurant;
         [SerializeField] private CustomerLine customers;
         [SerializeField] private GameObject droneModel;
 
@@ -28,7 +28,7 @@ namespace CookingJourney.Game
 
         private void Show(Delivery delivery)
         {
-            MachineStation station = stations.First(candidate => candidate.MachineId == delivery.MachineId);
+            MachineStation station = restaurant.Machines.First(candidate => candidate.MachineId == delivery.MachineId);
             var view = new GameObject("Delivery").AddComponent<DeliveryView>();
             Transform model = services.Food.CreateModel(delivery.Order.Recipe.IngredientIds);
             view.Initialize(delivery, model, station.Outlet, customers.Find(delivery.Order).transform, droneModel);

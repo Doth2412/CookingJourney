@@ -10,24 +10,22 @@ namespace CookingJourney.Game
     public sealed class CustomerLine : MonoBehaviour
     {
         [SerializeField] private CustomerAvatar avatarPrefab;
-        [Tooltip("One entrance per act.")]
-        [SerializeField] private Transform[] doors;
-        [SerializeField] private Transform[] spots;
         [SerializeField] private CustomerLook[] looks;
 
         private readonly Dictionary<CustomerOrder, CustomerAvatar> avatars = new Dictionary<CustomerOrder, CustomerAvatar>();
         private GameServices services;
+        private RestaurantLayout restaurant;
 
         public IEnumerable<CustomerAvatar> Waiting => avatars.Values;
         public int WaitingCount => avatars.Count;
-        public int Stage { get; set; }
 
-        private Transform Door => doors[Stage];
+        private Transform Door => restaurant.Room.Door;
 
         public event Action<CustomerAvatar, Sale, FoodGrade> Served;
 
-        public void Construct(GameServices gameServices)
+        public void Construct(GameServices gameServices, RestaurantLayout layout)
         {
+            restaurant = layout;
             services = gameServices;
             services.Session.Day.PhaseChanged += phase =>
             {
@@ -49,7 +47,7 @@ namespace CookingJourney.Game
         {
             CustomerAvatar avatar = Instantiate(avatarPrefab, Door.position, Door.rotation, transform);
             avatar.Construct(services);
-            avatar.Enter(order, looks.First(look => look.customerId == order.Customer.Id), spots[order.Spot]);
+            avatar.Enter(order, looks.First(look => look.customerId == order.Customer.Id), restaurant.SpotOf(order.Spot));
             avatars.Add(order, avatar);
             services.Audio.Play(Sound.Door, Door.position);
             services.Audio.Greet(order.Customer.Id, Door.position);

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ad5d63b472cf2949b423d936e1402a7, type: 3}
+  m_Name: RestaurantPlan
+  m_EditorClassIdentifier: CookingJourney.Game::CookingJourney.Game.RestaurantPlan
+  acts:
+  - room: {fileID: 2139595866723814795, guid: 3d7de514e62e29946b616998fc2acf33, type: 3}
+    additions: {fileID: 5801019476961969218, guid: 7975ccf76790e6a4cb6a4a5503e41850, type: 3}
+  - room: {fileID: 7093757893397419372, guid: 559f0098ee33cda4e94b02c7c7567558, type: 3}
+    additions: {fileID: 4950621089481873528, guid: f2842584caef4824181fc2051c9044c6, type: 3}
+  - room: {fileID: 5913131609207390883, guid: f3bf08ceaa8208945bea26b97c4fee68, type: 3}
+    additions: {fileID: 4540277503266417612, guid: 5af804202bfc41243868464b04a6efca, type: 3}
+  - room: {fileID: 5913122277838314370, guid: d6a5fb8f688fcce4080c3bad24f3e788, type: 3}
+    additions: {fileID: 363613443624308315, guid: e3c0a5f1da1d5b14e9882ddcdeabb686, type: 3}

@@ -23,9 +23,7 @@ namespace CookingJourney.Game
         [SerializeField] private CustomerLine customers;
         [SerializeField] private DeliveryService deliveries;
         [SerializeField] private RestaurantLayout layout;
-        [SerializeField] private CodeBoard codeBoard;
         [SerializeField] private TitleView titleView;
-        [SerializeField] private ManagementComputer computer;
         [SerializeField] private UIDocument document;
 
         private ISaveStore saves;
@@ -62,7 +60,7 @@ namespace CookingJourney.Game
 
         private void ShowTitle(System.Action begin)
         {
-            titleView.Show(layout.Stage);
+            titleView.Show(layout.Room.TitleShot);
             music.IsTitle = true;
             screens.OpenTitle(() =>
             {
@@ -80,12 +78,10 @@ namespace CookingJourney.Game
 
         private void ConnectScene()
         {
-            foreach (Interactable interactable in FindObjectsByType<Interactable>(FindObjectsInactive.Include)) interactable.Construct(services);
-            interactor.Construct(services);
-            customers.Construct(services);
-            deliveries.Construct(services);
             layout.Construct(services);
-            codeBoard.Construct(Session);
+            interactor.Construct(services);
+            customers.Construct(services, layout);
+            deliveries.Construct(services);
             music.Construct(Session);
         }
 
@@ -96,7 +92,7 @@ namespace CookingJourney.Game
             UiSounds.Attach(root, () => kitchenAudio.Play(Sound.Click, player.transform.position));
             hud = new Hud(root.Q("hud"), services, icons, customers, interactor, playerCamera, settings);
             screens = new ScreenManager(root, services, icons, player, settings, isNewGame, Restart, ReturnToTitle);
-            computer.Opened += screens.OpenManagement;
+            layout.Computer.Opened += screens.OpenManagement;
             Session.Day.PhaseChanged += OnPhaseChanged;
             Session.Shop.Purchased += upgrade => kitchenAudio.Play(Sound.Buy, player.transform.position);
         }

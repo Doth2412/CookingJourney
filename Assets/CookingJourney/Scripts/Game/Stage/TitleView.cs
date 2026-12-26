@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace CookingJourney.Game
@@ -6,28 +5,19 @@ namespace CookingJourney.Game
     /// <summary>A slow camera that shows the restaurant behind the title.</summary>
     public sealed class TitleView : MonoBehaviour
     {
-        [Serializable]
-        private struct Shot
-        {
-            public Vector3 from;
-            public Vector3 lookAt;
-        }
-
         private const float SwaySeconds = 26;
 
         [SerializeField] private Camera titleCamera;
         [SerializeField] private Camera playerCamera;
         [Tooltip("What would float in the air without the player behind it.")]
         [SerializeField] private GameObject heldThings;
-        [Tooltip("One per act.")]
-        [SerializeField] private Shot[] shots;
         [SerializeField] private float sway = 0.25f;
 
-        private Shot shot;
+        private ActRoom.Shot shot;
 
-        public void Show(int stage)
+        public void Show(ActRoom.Shot title)
         {
-            shot = shots[stage];
+            shot = title;
             titleCamera.backgroundColor = playerCamera.backgroundColor;
             Switch(isTitle: true);
         }

@@ -10,11 +10,22 @@ namespace CookingJourney.Game
     {
         [SerializeField] private TextMesh text;
 
-        public void Construct(GameSession session)
+        private GameSession session;
+
+        public void Construct(GameSession gameSession)
         {
-            session.Menu.Changed += () => Show(session);
-            session.Shop.StatsChanged += () => Show(session);
-            Show(session);
+            session = gameSession;
+            session.Menu.Changed += Show;
+            session.Shop.StatsChanged += Show;
+            Show();
+        }
+
+        /// <summary>The epilogue takes this board away while the session goes on.</summary>
+        private void OnDestroy()
+        {
+            if (session == null) return;
+            session.Menu.Changed -= Show;
+            session.Shop.StatsChanged -= Show;
         }
 
         /// <summary>A short code that always means the same dish.</summary>
@@ -24,7 +35,7 @@ namespace CookingJourney.Game
             return $"{(char)('A' + sum % 26)}{sum % 90 + 10}";
         }
 
-        private void Show(GameSession session)
+        private void Show()
         {
             var lines = new StringBuilder("ROBOT GỌI MÓN\n");
             foreach (Recipe recipe in session.Menu.Selected) lines.AppendLine($"{CodeOf(recipe)}   {recipe.Name}");
