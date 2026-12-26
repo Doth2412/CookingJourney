@@ -1,0 +1,1 @@
+{ "name": "CookingJourney.Editor", "rootNamespace": "CookingJourney.Editor", "references": ["CookingJourney.Core", "CookingJourney.Game", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": false }
