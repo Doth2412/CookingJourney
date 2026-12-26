@@ -42,3 +42,8 @@ Dependencies only go up this table: Editor → Game → Core.
 Run them in Window > General > Test Runner.
 EditMode covers the rules, including a bot that finishes the whole campaign.
 PlayMode loads the Kitchen scene in any act (`KitchenFixture.LoadAct`): bots play a day, use every tool and reach both endings.
+
+## Build
+
+**Cooking Journey > Build for Windows** writes `Builds/Windows/CookingJourney.exe`. Git ignores that folder.
+The build also rewrites a few files in `Assets/Settings` and `ProjectSettings`.
