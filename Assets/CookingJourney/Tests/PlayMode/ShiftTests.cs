@@ -41,7 +41,7 @@ public class ShiftTests : KitchenFixture
     public IEnumerator Upgrades_change_the_room()
     {
         Assert.AreEqual(2, CountActiveGriddleSlots());
-        Assert.IsNull(GameObject.Find("Fryer"));
+        Assert.IsNull(GameObject.Find("Fryer"), "nothing is unlocked yet");
         Store.Data.Upgrades = GameCatalog.Create().Acts[0].Upgrades.Select(upgrade => upgrade.Id).ToArray();
         yield return ReloadScene();
         Assert.AreEqual(6, CountActiveGriddleSlots());

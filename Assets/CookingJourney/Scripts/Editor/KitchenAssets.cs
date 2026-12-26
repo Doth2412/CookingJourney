@@ -51,7 +51,16 @@ namespace CookingJourney.Editor
                 ("lettuce", PrimitiveType.Cylinder, new Vector3(0.24f, 0.018f, 0.24f), "#6CBF3C"),
                 ("tomato", PrimitiveType.Cylinder, new Vector3(0.18f, 0.022f, 0.18f), "#F0503C"),
                 ("fries", PrimitiveType.Cube, new Vector3(0.13f, 0.16f, 0.08f), "#F6E3A0"),
-                ("soda", PrimitiveType.Cylinder, new Vector3(0.09f, 0.18f, 0.09f), "#7FD0F0")
+                ("soda", PrimitiveType.Cylinder, new Vector3(0.09f, 0.18f, 0.09f), "#7FD0F0"),
+                ("bacon", PrimitiveType.Cube, new Vector3(0.24f, 0.012f, 0.1f), "#B5402F"),
+                ("sausage", PrimitiveType.Cube, new Vector3(0.26f, 0.05f, 0.06f), "#D8705A"),
+                ("shake", PrimitiveType.Cylinder, new Vector3(0.1f, 0.2f, 0.1f), "#F7B7D0"),
+                ("glow", PrimitiveType.Cylinder, new Vector3(0.2f, 0.016f, 0.2f), "#7CFF3A"),
+                ("long-fries", PrimitiveType.Cube, new Vector3(0.07f, 0.55f, 0.07f), "#FFE27A"),
+                ("mystery", PrimitiveType.Sphere, new Vector3(0.17f, 0.07f, 0.17f), "#8A4FD0"),
+                ("antigrav", PrimitiveType.Cube, new Vector3(0.2f, 0.02f, 0.2f), "#6FE8FF"),
+                ("cosmic-fries", PrimitiveType.Cube, new Vector3(0.13f, 0.18f, 0.08f), "#B58CFF"),
+                ("black-hole", PrimitiveType.Sphere, new Vector3(0.15f, 0.08f, 0.15f), "#15101F")
             };
             return LoadOrCreate<FoodLook>("Data/FoodLook.asset")
                 .Set("material", Material("Food", "#FFFFFF"))

@@ -42,3 +42,39 @@ MonoBehaviour:
     shape: 2
     size: {x: 0.09, y: 0.18, z: 0.09}
     color: {r: 0.49803922, g: 0.8156863, b: 0.9411765, a: 1}
+  - ingredientId: bacon
+    shape: 3
+    size: {x: 0.24, y: 0.012, z: 0.1}
+    color: {r: 0.70980394, g: 0.2509804, b: 0.18431373, a: 1}
+  - ingredientId: sausage
+    shape: 3
+    size: {x: 0.26, y: 0.05, z: 0.06}
+    color: {r: 0.84705883, g: 0.4392157, b: 0.3529412, a: 1}
+  - ingredientId: shake
+    shape: 2
+    size: {x: 0.1, y: 0.2, z: 0.1}
+    color: {r: 0.96862745, g: 0.7176471, b: 0.8156863, a: 1}
+  - ingredientId: glow
+    shape: 2
+    size: {x: 0.2, y: 0.016, z: 0.2}
+    color: {r: 0.4862745, g: 1, b: 0.22745098, a: 1}
+  - ingredientId: long-fries
+    shape: 3
+    size: {x: 0.07, y: 0.55, z: 0.07}
+    color: {r: 1, g: 0.8862745, b: 0.47843137, a: 1}
+  - ingredientId: mystery
+    shape: 0
+    size: {x: 0.17, y: 0.07, z: 0.17}
+    color: {r: 0.5411765, g: 0.30980393, b: 0.8156863, a: 1}
+  - ingredientId: antigrav
+    shape: 3
+    size: {x: 0.2, y: 0.02, z: 0.2}
+    color: {r: 0.43529412, g: 0.9098039, b: 1, a: 1}
+  - ingredientId: cosmic-fries
+    shape: 3
+    size: {x: 0.13, y: 0.18, z: 0.08}
+    color: {r: 0.70980394, g: 0.54901963, b: 1, a: 1}
+  - ingredientId: black-hole
+    shape: 0
+    size: {x: 0.15, y: 0.08, z: 0.15}
+    color: {r: 0.08235294, g: 0.0627451, b: 0.12156863, a: 1}

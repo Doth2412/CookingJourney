@@ -37,10 +37,9 @@ public class PlayerInputTests : KitchenFixture
     }
 
     [UnityTest]
-    public IEnumerator Everything_can_be_aimed_at()
+    public IEnumerator Everything_can_be_aimed_at([Values(0, 1, 2, 3)] int act)
     {
-        Store.Data.Upgrades = GameCatalog.Create().Acts[0].Upgrades.Select(upgrade => upgrade.Id).ToArray();
-        yield return ReloadScene();
+        yield return LoadAct(act);
         foreach (Interactable target in Object.FindObjectsByType<Interactable>())
         {
             yield return AimAt(target);
@@ -112,14 +111,22 @@ public class PlayerInputTests : KitchenFixture
         Time.timeScale = 1;
     }
 
+    private static Vector3 StandingPlaceFor(Vector3 target)
+    {
+        bool isMachine = target.x < -3 && target.z > -1;
+        if (isMachine) return new Vector3(target.x, 0.05f, 2.2f);
+        bool isInFirstKitchen = Mathf.Abs(target.x) < 3;
+        return isInFirstKitchen ? new Vector3(Mathf.Clamp(target.x, -2, 2), 0.05f, -0.4f) : new Vector3(target.x, 0.05f, -0.5f);
+    }
+
     /// <summary>Stands where a player could stand and looks at the middle of the target.</summary>
     private static IEnumerator AimAt(Interactable target)
     {
         Transform player = Interactor.transform;
         Vector3 center = target.GetComponentInChildren<Collider>().bounds.center;
         player.GetComponent<CharacterController>().enabled = false;
-        player.position = new Vector3(Mathf.Clamp(center.x, -2f, 2f), 0.05f, -0.4f);
-        Transform eye = Camera.main.transform;
+        player.position = StandingPlaceFor(center);
+        Transform eye = Camera.main.transform.parent;
         Vector3 angles = Quaternion.LookRotation(center - eye.position).eulerAngles;
         float pitch = Mathf.DeltaAngle(0, angles.x);
         player.rotation = Quaternion.Euler(0, angles.y, 0);

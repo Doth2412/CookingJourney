@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using CookingJourney.Core;
 using CookingJourney.Game;
 using NUnit.Framework;
@@ -41,6 +42,26 @@ public abstract class KitchenFixture
         yield return SceneManager.LoadSceneAsync("Kitchen");
         yield return null;
         Game = Object.FindAnyObjectByType<GameRoot>();
+    }
+
+    /// <summary>Starts in an act with every upgrade up to it.</summary>
+    protected IEnumerator LoadAct(int act, double money = 1e15)
+    {
+        GameContent content = GameCatalog.Create();
+        Store.Data = content.NewGame();
+        Store.Data.Act = act;
+        Store.Data.Money = money;
+        Store.Data.Debt = content.Acts[act].Debt;
+        Store.Data.Upgrades = content.Acts.Take(act + 1).SelectMany(reached => reached.Upgrades).Select(upgrade => upgrade.Id).ToArray();
+        yield return ReloadScene();
+    }
+
+    protected void CloseAllScreens()
+    {
+        foreach (string screen in new[] { "management", "letter", "ending", "credits", "pause" })
+            Game.GetComponent<UIDocument>().rootVisualElement.Q(screen).AddToClassList("hidden");
+        Object.FindAnyObjectByType<PlayerController>().HasControl = true;
+        Time.timeScale = 1;
     }
 
     protected bool IsOpen(string screen) =>
