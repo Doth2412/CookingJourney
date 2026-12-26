@@ -12,69 +12,68 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a9544b3d170cda54c8dfc3d518fdc172, type: 3}
   m_Name: FoodLook
   m_EditorClassIdentifier: CookingJourney.Game::CookingJourney.Game.FoodLook
-  material: {fileID: 2100000, guid: 8a77d39241c2a104c98c1ab839330dc9, type: 2}
   entries:
   - ingredientId: bun
-    shape: 2
-    size: {x: 0.2, y: 0.06, z: 0.2}
-    color: {r: 0.8784314, g: 0.627451, b: 0.3137255, a: 1}
+    model: {fileID: 919132149155446097, guid: fc41b6cf8ebe89f488a8d0229d1849cd, type: 3}
+    height: 0.045
+    color: {r: 0.9137255, g: 0.6313726, b: 0.27058825, a: 1}
   - ingredientId: patty
-    shape: 2
-    size: {x: 0.21, y: 0.045, z: 0.21}
+    model: {fileID: 919132149155446097, guid: dd8e08b831ab4a74ca35a1b731aeafc7, type: 3}
+    height: 0.046
     color: {r: 0.8235294, g: 0.25882354, b: 0.23529412, a: 1}
   - ingredientId: cheese
-    shape: 3
-    size: {x: 0.2, y: 0.014, z: 0.2}
-    color: {r: 1, g: 0.7882353, b: 0.15686275, a: 1}
+    model: {fileID: 919132149155446097, guid: 93f59bb121debbf47b01a23596bee20a, type: 3}
+    height: 0.013
+    color: {r: 1, g: 0.78039217, b: 0.17254902, a: 1}
   - ingredientId: lettuce
-    shape: 2
-    size: {x: 0.24, y: 0.018, z: 0.24}
-    color: {r: 0.42352942, g: 0.7490196, b: 0.23529412, a: 1}
+    model: {fileID: 919132149155446097, guid: 65a9393c86ed9ec45b80d0c2861f855e, type: 3}
+    height: 0.016
+    color: {r: 0.42352942, g: 0.7607843, b: 0.23529412, a: 1}
   - ingredientId: tomato
-    shape: 2
-    size: {x: 0.18, y: 0.022, z: 0.18}
-    color: {r: 0.9411765, g: 0.3137255, b: 0.23529412, a: 1}
+    model: {fileID: 919132149155446097, guid: abf2c157a8c2d2042a07e51f245f1bbc, type: 3}
+    height: 0.02
+    color: {r: 0.93333334, g: 0.29411766, b: 0.2, a: 1}
   - ingredientId: fries
-    shape: 3
-    size: {x: 0.13, y: 0.16, z: 0.08}
+    model: {fileID: 919132149155446097, guid: 61b0fe2b8516fe3448d80736256da8cd, type: 3}
+    height: 0.16
     color: {r: 0.9647059, g: 0.8901961, b: 0.627451, a: 1}
   - ingredientId: soda
-    shape: 2
-    size: {x: 0.09, y: 0.18, z: 0.09}
-    color: {r: 0.49803922, g: 0.8156863, b: 0.9411765, a: 1}
+    model: {fileID: 919132149155446097, guid: 56adb10b9b0b6fb41b94865d71d5dbc5, type: 3}
+    height: 0.16
+    color: {r: 0.93333334, g: 0.29411766, b: 0.2, a: 1}
   - ingredientId: bacon
-    shape: 3
-    size: {x: 0.24, y: 0.012, z: 0.1}
-    color: {r: 0.70980394, g: 0.2509804, b: 0.18431373, a: 1}
+    model: {fileID: 919132149155446097, guid: 3bca54c8d414401488254e842b498d05, type: 3}
+    height: 0.018
+    color: {r: 0.7607843, g: 0.2509804, b: 0.18431373, a: 1}
   - ingredientId: sausage
-    shape: 3
-    size: {x: 0.26, y: 0.05, z: 0.06}
+    model: {fileID: 919132149155446097, guid: c2fbf02ead03eb741ac9e07893164895, type: 3}
+    height: 0.054
     color: {r: 0.84705883, g: 0.4392157, b: 0.3529412, a: 1}
   - ingredientId: shake
-    shape: 2
-    size: {x: 0.1, y: 0.2, z: 0.1}
-    color: {r: 0.96862745, g: 0.7176471, b: 0.8156863, a: 1}
+    model: {fileID: 919132149155446097, guid: e7cebfbe878db0041a31a23eefcf5d9a, type: 3}
+    height: 0.22
+    color: {r: 1, g: 0.60784316, b: 0.6901961, a: 1}
   - ingredientId: glow
-    shape: 2
-    size: {x: 0.2, y: 0.016, z: 0.2}
+    model: {fileID: 919132149155446097, guid: 8ccece1cecf68184bafc90b3413c9647, type: 3}
+    height: 0.015
     color: {r: 0.4862745, g: 1, b: 0.22745098, a: 1}
   - ingredientId: long-fries
-    shape: 3
-    size: {x: 0.07, y: 0.55, z: 0.07}
+    model: {fileID: 919132149155446097, guid: aa929833478bf2845844ca442fa58fae, type: 3}
+    height: 0.6
     color: {r: 1, g: 0.8862745, b: 0.47843137, a: 1}
   - ingredientId: mystery
-    shape: 0
-    size: {x: 0.17, y: 0.07, z: 0.17}
+    model: {fileID: 919132149155446097, guid: f7f6c13f702ac824d99f6f55f8aea981, type: 3}
+    height: 0.066
     color: {r: 0.5411765, g: 0.30980393, b: 0.8156863, a: 1}
   - ingredientId: antigrav
-    shape: 3
-    size: {x: 0.2, y: 0.02, z: 0.2}
+    model: {fileID: 919132149155446097, guid: e2eabc1ead04f8048a75f578d63678d9, type: 3}
+    height: 0.02
     color: {r: 0.43529412, g: 0.9098039, b: 1, a: 1}
   - ingredientId: cosmic-fries
-    shape: 3
-    size: {x: 0.13, y: 0.18, z: 0.08}
+    model: {fileID: 919132149155446097, guid: aebf1a34e74fd164bb27f11ae75ad7a5, type: 3}
+    height: 0.17
     color: {r: 0.70980394, g: 0.54901963, b: 1, a: 1}
   - ingredientId: black-hole
-    shape: 0
-    size: {x: 0.15, y: 0.08, z: 0.15}
-    color: {r: 0.08235294, g: 0.0627451, b: 0.12156863, a: 1}
+    model: {fileID: 919132149155446097, guid: 660378b3f2063ed438a453a88bd4df05, type: 3}
+    height: 0.065
+    color: {r: 0.16470589, g: 0.12941177, b: 0.2509804, a: 1}

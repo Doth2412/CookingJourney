@@ -13,6 +13,7 @@ namespace CookingJourney.Game
         [SerializeField] private Transform model;
         [SerializeField] private Transform outlet;
         [SerializeField] private ParticleSystem smoke;
+        [SerializeField] private Spinner spinner;
 
         private bool wasJammed;
 
@@ -54,6 +55,7 @@ namespace CookingJourney.Game
 
             smoke.SetRate(isJammed ? SmokePerSecond : 0);
             bool isWorking = machine != null && !machine.IsIdle && !isJammed && Session.Day.Machines.HasPower;
+            spinner.enabled = isWorking;
             float wobble = isWorking ? Mathf.Sin(Time.time * 22) * 0.03f : 0;
             model.localScale = new Vector3(1 - wobble, 1 + wobble, 1 - wobble);
             model.localRotation = Quaternion.Euler(0, 0, isJammed ? 9 : 0);

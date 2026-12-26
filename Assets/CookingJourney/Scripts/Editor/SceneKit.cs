@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using CookingJourney.Game;
+using UnityEditor;
 using UnityEngine;
 
 namespace CookingJourney.Editor
 {
-    /// <summary>The bricks both builders share: boxes, cooking slots, crates, and the list of what shows when.</summary>
+    /// <summary>The bricks both builders share: models, colliders, cooking slots, crates, and the list of what shows when.</summary>
     public sealed class SceneKit
     {
         public const int LastStage = 3;
@@ -29,22 +30,32 @@ namespace CookingJourney.Editor
             return target;
         }
 
-        public GameObject Box(Transform parent, string name, Vector3 localPosition, Vector3 size, string material, string color) =>
-            Shape(PrimitiveType.Cube, parent, name, localPosition, size, material, color,
-                keepCollider: parent == null || parent.GetComponent<BoxCollider>() == null);
-
-        public GameObject Shape(PrimitiveType type, Transform parent, string name, Vector3 localPosition, Vector3 size,
-            string material, string color, bool keepCollider = false)
+        /// <summary>Places a model from ArtSource. Models have no colliders.</summary>
+        public static GameObject Model(string name, Transform parent, Vector3 position, float yaw = 0)
         {
-            GameObject shape = GameObject.CreatePrimitive(type);
-            shape.name = name;
-            shape.transform.SetParent(parent, false);
-            shape.transform.localPosition = localPosition;
-            shape.transform.localScale = size;
-            shape.GetComponent<Renderer>().sharedMaterial = Assets.Material(material, color);
-            if (!keepCollider) Object.DestroyImmediate(shape.GetComponent<Collider>());
-            return shape;
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(KitchenAssets.Model(name));
+            model.transform.SetParent(parent, false);
+            model.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+            return model;
         }
+
+        /// <summary>An invisible wall, floor or piece of furniture that stops the player, food and the view ray.</summary>
+        public static void Solid(Transform parent, string name, Vector3 center, Vector3 size) =>
+            Point(parent, name, center).gameObject.AddComponent<BoxCollider>().size = size;
+
+        /// <summary>An object the player can click, with a model and a box around it.</summary>
+        public static GameObject Station(string name, string model, Vector3 position, Vector3 boxCenter, Vector3 boxSize, float yaw = 0)
+        {
+            GameObject station = Point(null, name, position).gameObject;
+            var area = station.AddComponent<BoxCollider>();
+            area.center = boxCenter;
+            area.size = boxSize;
+            Model(model, station.transform, position, yaw);
+            return station;
+        }
+
+        public static void Spin(Transform part, Vector3 degreesPerSecond) => part.gameObject.AddComponent<Spinner>()
+            .Set("degreesPerSecond", property => property.vector3Value = degreesPerSecond);
 
         public static Transform Point(Transform parent, string name, Vector3 worldPosition)
         {
@@ -67,11 +78,13 @@ namespace CookingJourney.Editor
         {
             const float spacing = 0.33f;
             Transform griddle = Point(null, name, position);
-            Box(griddle, "Plate", new Vector3(0, 0.02f, 0), new Vector3(columns * spacing + 0.06f, 0.04f, 0.7f), "Iron", "#33363B");
+            Model($"griddle_{columns}", griddle, position);
             CookingSlot[] slots = Enumerable.Range(0, columns * 2).Select(i =>
             {
                 var offset = new Vector3((i % columns - (columns - 1) / 2f) * spacing, 0.045f, i < columns ? 0.17f : -0.17f);
-                return Slot(griddle, $"Slot {i + 1}", offset, new Vector3(0.31f, 0.12f, 0.31f), false, "patty", "sausage");
+                CookingSlot slot = Slot(griddle, $"Slot {i + 1}", offset, new Vector3(0.31f, 0.12f, 0.31f), false, "patty", "sausage");
+                Model("slot_mark", slot.transform, slot.transform.position);
+                return slot;
             }).ToArray();
             CookingStation station = griddle.gameObject.AddComponent<CookingStation>().SetArray("slots", slots);
             Griddles.Add(station);
@@ -81,8 +94,7 @@ namespace CookingJourney.Editor
         public GameObject Fryer(Vector3 position)
         {
             Transform fryer = Point(null, "Fryer", position);
-            Box(fryer, "Tub", new Vector3(0, 0.05f, 0), new Vector3(0.8f, 0.1f, 0.6f), "Iron", "#33363B");
-            Box(fryer, "Oil", new Vector3(0, 0.1f, 0), new Vector3(0.7f, 0.01f, 0.5f), "Oil", "#E8B23A");
+            Model("fryer", fryer, position);
             CookingSlot[] slots = new[] { -0.18f, 0.18f }.Select(x => Slot(fryer, "Basket", new Vector3(x, 0.1f, 0),
                 new Vector3(0.33f, 0.2f, 0.45f), false, "fries", "long-fries", "cosmic-fries")).ToArray();
             fryer.gameObject.AddComponent<CookingStation>().SetArray("slots", slots);
@@ -95,7 +107,6 @@ namespace CookingJourney.Editor
             var area = slot.gameObject.AddComponent<BoxCollider>();
             area.size = clickSize;
             area.center = Vector3.up * clickSize.y / 2;
-            Box(slot, "Mark", new Vector3(0, -0.003f, 0), new Vector3(0.26f, 0.004f, 0.26f), "SlotMark", "#55595F");
 
             var sizzle = slot.gameObject.AddComponent<AudioSource>();
             sizzle.playOnAwake = false;
@@ -110,44 +121,38 @@ namespace CookingJourney.Editor
                 .Set("sizzle", sizzle);
         }
 
-        public GameObject Crate(string ingredientId, Vector3 position, string color)
+        /// <param name="yaw">Turns the label towards the player.</param>
+        public static GameObject Crate(string ingredientId, Vector3 position, float yaw = 0)
         {
-            GameObject crate = Box(null, $"Crate {ingredientId}", position + Vector3.up * 0.11f, new Vector3(0.4f, 0.22f, 0.4f), "Crate", "#9C6B43");
-            GameObject content = Box(null, "Content", position + Vector3.up * 0.225f, new Vector3(0.34f, 0.04f, 0.34f), $"Crate {ingredientId}", color);
-            content.transform.SetParent(crate.transform, true);
+            GameObject crate = Station($"Crate {ingredientId}", $"crate_{ingredientId.Replace('-', '_')}", position,
+                Vector3.up * 0.12f, new Vector3(0.4f, 0.24f, 0.4f), yaw);
             Transform spawn = Point(crate.transform, "Spawn", position + Vector3.up * 0.3f);
             crate.AddComponent<IngredientCrate>().Set("ingredientId", ingredientId).Set("spawnPoint", spawn);
             return crate;
         }
 
-        public GameObject Board(Vector3 position)
+        public static GameObject Board(Vector3 position)
         {
-            GameObject board = Point(null, "Assembly board", position).gameObject;
-            var area = board.AddComponent<BoxCollider>();
-            area.size = new Vector3(0.42f, 0.25f, 0.36f);
-            area.center = Vector3.up * 0.11f;
-            Box(board.transform, "Wood", Vector3.zero, new Vector3(0.42f, 0.03f, 0.36f), "Board", "#E8CFA0");
-            board.AddComponent<AssemblyBoard>().Set("stackBase", Point(board.transform, "Stack", position + Vector3.up * 0.015f));
+            GameObject board = Station("Assembly board", "board", position, Vector3.up * 0.11f, new Vector3(0.42f, 0.25f, 0.36f));
+            board.AddComponent<AssemblyBoard>().Set("stackBase", Point(board.transform, "Stack", position + Vector3.up * 0.016f));
             return board;
         }
 
-        public void Machine(string id, int firstStage, Vector3 position, Vector3 size, string color)
+        public void Machine(string id, int firstStage, Vector3 position, Vector3 size, Vector3 spin)
         {
-            Transform root = Point(null, $"Machine {id}", position);
-            var area = root.gameObject.AddComponent<BoxCollider>();
-            area.size = size;
-            area.center = Vector3.up * size.y / 2;
-            Transform model = Point(root, "Model", position);
-            Shape(PrimitiveType.Cube, model, "Body", new Vector3(0, size.y / 2, 0), size, $"Machine {id}", color);
-            Shape(PrimitiveType.Cylinder, model, "Chimney", new Vector3(size.x * 0.25f, size.y + 0.15f, 0), new Vector3(0.18f, 0.18f, 0.18f), "Iron", "#33363B");
-            Shape(PrimitiveType.Cube, model, "Hatch", new Vector3(0, size.y * 0.6f, size.z / 2), new Vector3(size.x * 0.6f, 0.25f, 0.04f), "Screen", "#4FD08A");
-            MachineStation station = root.gameObject.AddComponent<MachineStation>()
+            GameObject machine = Station($"Machine {id}", id.Replace('-', '_'), position, Vector3.up * size.y / 2, size);
+            Transform root = machine.transform;
+            Transform model = root.GetChild(0);
+            Transform spinningPart = model.Find("Spin");
+            Spin(spinningPart, spin);
+            MachineStation station = machine.AddComponent<MachineStation>()
                 .Set("machineId", id)
                 .Set("model", model)
+                .Set("spinner", spinningPart.GetComponent<Spinner>())
                 .Set("outlet", Point(root, "Outlet", position + new Vector3(0, size.y * 0.6f, size.z / 2 + 0.2f)))
-                .Set("smoke", Smoke(root, position + Vector3.up * (size.y + 0.3f), 0.16f));
+                .Set("smoke", Smoke(root, position + Vector3.up * (size.y + 0.1f), 0.16f));
             Machines.Add(station);
-            Show(root.gameObject, from: firstStage, upgrade: id);
+            Show(machine, from: firstStage, upgrade: id);
         }
 
         /// <summary>A customer spot that looks at the kitchen, with a table once people sit down.</summary>
@@ -161,10 +166,14 @@ namespace CookingJourney.Editor
         public void Table(Transform parent, Vector3 position, int firstStage)
         {
             Spot(parent, position);
-            Transform table = Point(null, $"Table {Spots.Count}", position + new Vector3(0, 0, -0.75f));
-            Shape(PrimitiveType.Cylinder, table, "Top", new Vector3(0, 0.7f, 0), new Vector3(0.9f, 0.03f, 0.9f), "Table", "#F0E0C0");
-            Shape(PrimitiveType.Cylinder, table, "Leg", new Vector3(0, 0.35f, 0), new Vector3(0.12f, 0.35f, 0.12f), "Iron", "#33363B");
-            Show(table.gameObject, from: firstStage, minSpots: Spots.Count);
+            string[] models = { "table_diner", "table_diner", "table_complex", "table_space" };
+            Vector3 place = position + new Vector3(0, 0, -0.75f);
+            for (int stage = firstStage; stage <= LastStage; stage++)
+            {
+                GameObject table = Model(models[stage], null, place);
+                table.name = $"Table {Spots.Count} act {stage + 1}";
+                Show(table, stage, stage, minSpots: Spots.Count);
+            }
         }
 
         /// <summary>Small round puffs, so no transparent material is needed.</summary>

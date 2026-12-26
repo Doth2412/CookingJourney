@@ -91,6 +91,7 @@ namespace CookingJourney.Game
         {
             burger.TryAdd(item.Portion);
             item.MoveTo(stackBase, Vector3.up * layers.Sum(layer => layer.Height));
+            item.ShowAsLayer(isFirst: layers.Count == 0);
             layers.Add(item);
             Services.Audio.Play(Sound.Place, transform.position);
             if (!burger.IsClosed) return;
@@ -111,6 +112,7 @@ namespace CookingJourney.Game
             IngredientItem top = layers.Last();
             burger.TryRemoveTop();
             layers.Remove(top);
+            top.ShowWhole();
             Services.Audio.Play(Sound.Pick, transform.position);
             return top;
         }

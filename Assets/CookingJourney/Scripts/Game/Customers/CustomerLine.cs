@@ -57,7 +57,7 @@ namespace CookingJourney.Game
             services.Audio.Play(grade == FoodGrade.Perfect ? Sound.Cheer : Sound.Cash, avatars[order].transform.position);
             Served?.Invoke(avatars[order], sale, grade);
             if (grade == FoodGrade.Perfect) services.Juice.Burst(avatars[order].BubblePosition, new Color(1, 0.84f, 0.3f), 16);
-            SendAway(order);
+            SendAway(order, isHappy: true);
         }
 
         private void Refuse(CustomerOrder order)
@@ -69,12 +69,12 @@ namespace CookingJourney.Game
         private void Lose(CustomerOrder order)
         {
             services.Audio.Play(Sound.Refuse, avatars[order].transform.position);
-            SendAway(order);
+            SendAway(order, isHappy: false);
         }
 
-        private void SendAway(CustomerOrder order)
+        private void SendAway(CustomerOrder order, bool isHappy)
         {
-            avatars[order].Leave(Door.position);
+            avatars[order].Leave(Door.position, isHappy);
             avatars.Remove(order);
         }
     }

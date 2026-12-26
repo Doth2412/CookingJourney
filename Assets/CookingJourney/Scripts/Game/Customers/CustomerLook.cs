@@ -3,15 +3,14 @@ using UnityEngine;
 
 namespace CookingJourney.Game
 {
-    /// <summary>How one kind of customer differs from the basic bean.</summary>
+    /// <summary>The model of one kind of customer.</summary>
     [Serializable]
     public struct CustomerLook
     {
         public string customerId;
-        public Color color;
-        public Vector3 scale;
-        public Color hatColor;
-        public PrimitiveType hatShape;
-        public Vector3 hatSize;
+        public GameObject model;
+
+        [Tooltip("Where the order bubble floats, above the tallest hat.")]
+        public float bubbleHeight;
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CookingJourney.Game
 {
-    /// <summary>How each ingredient looks as a grey-box shape and as an icon colour.</summary>
+    /// <summary>How each ingredient looks in the world, and the colour it leaves when it splats.</summary>
     [CreateAssetMenu(menuName = "Cooking Journey/Food Look")]
     public sealed class FoodLook : ScriptableObject
     {
@@ -12,15 +12,17 @@ namespace CookingJourney.Game
         public struct Entry
         {
             public string ingredientId;
-            public PrimitiveType shape;
-            public Vector3 size;
+            public GameObject model;
+
+            [Tooltip("How much higher the next layer of a burger sits.")]
+            public float height;
+
+            [Tooltip("Also the colour of raw food on the parts that show doneness.")]
             public Color color;
         }
 
-        [SerializeField] private Material material;
         [SerializeField] private Entry[] entries;
 
-        public Material Material => material;
         public Entry Find(string ingredientId) => entries.First(entry => entry.ingredientId == ingredientId);
     }
 }

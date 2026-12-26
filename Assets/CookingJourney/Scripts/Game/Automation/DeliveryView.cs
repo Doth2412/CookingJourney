@@ -15,14 +15,14 @@ namespace CookingJourney.Game
 
         public bool CanSeason => delivery.Dish.CanSeason;
 
-        public void Initialize(Delivery newDelivery, Transform model, Vector3 origin, Transform goal, Material material)
+        public void Initialize(Delivery newDelivery, Transform model, Vector3 origin, Transform goal, GameObject droneModel)
         {
             delivery = newDelivery;
             start = origin;
             customer = goal;
             transform.position = origin;
             model.SetParent(transform, false);
-            drone = CreateDrone(material);
+            drone = Instantiate(droneModel, transform, false).GetComponentInChildren<Renderer>();
             var area = gameObject.AddComponent<SphereCollider>();
             area.isTrigger = true;
             area.radius = 0.35f;
@@ -46,19 +46,6 @@ namespace CookingJourney.Game
             Vector3 position = Vector3.Lerp(start, end, delivery.Progress);
             float cruise = Mathf.Sin(delivery.Progress * Mathf.PI) * Mathf.Max(0.4f, CruiseHeight - Mathf.Min(start.y, end.y));
             transform.position = position + Vector3.up * (cruise + Mathf.Sin(Time.time * 6) * 0.04f);
-        }
-
-        private Renderer CreateDrone(Material material)
-        {
-            GameObject plate = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(plate.GetComponent<Collider>());
-            plate.transform.SetParent(transform, false);
-            plate.transform.localPosition = Vector3.down * 0.03f;
-            plate.transform.localScale = new Vector3(0.36f, 0.02f, 0.36f);
-            var plateRenderer = plate.GetComponent<Renderer>();
-            plateRenderer.sharedMaterial = material;
-            plateRenderer.material.color = new Color(0.75f, 0.8f, 0.85f);
-            return plateRenderer;
         }
     }
 }

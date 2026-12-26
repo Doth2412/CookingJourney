@@ -11,8 +11,7 @@ namespace CookingJourney.Game
         [SerializeField] private CookingStation[] griddles;
         [SerializeField] private PlayerController player;
         [SerializeField] private CustomerLine customers;
-        [SerializeField] private Camera playerCamera;
-        [SerializeField] private Color[] skyColors;
+        [SerializeField] private StageLighting lighting;
 
         private GameSession session;
 
@@ -45,7 +44,7 @@ namespace CookingJourney.Game
             }
             player.WalkSpeed = stats.WalkSpeed;
             customers.Stage = Stage;
-            playerCamera.backgroundColor = skyColors[Stage];
+            lighting.Show(Stage);
         }
 
         private bool IsNeeded(StageObject item, RestaurantStats stats) =>

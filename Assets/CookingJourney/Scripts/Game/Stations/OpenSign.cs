@@ -3,10 +3,13 @@ using UnityEngine;
 
 namespace CookingJourney.Game
 {
-    /// <summary>Turns the closed restaurant into an open kitchen.</summary>
+    /// <summary>Turns the closed restaurant into an open kitchen. The side the cook sees says what the restaurant is now.</summary>
     public sealed class OpenSign : Interactable
     {
-        [SerializeField] private Renderer sign;
+        private const float TurnSpeed = 10f;
+
+        [Tooltip("Its back says closed and its front says open.")]
+        [SerializeField] private Transform sign;
 
         public override string GetPrompt(PlayerHand hand) =>
             Session.Day.Phase == DayPhase.Management ? "Lật bảng: MỞ CỬA" : null;
@@ -17,13 +20,11 @@ namespace CookingJourney.Game
             Services.Audio.Play(Sound.Flip, transform.position);
         }
 
-        protected override void OnConstructed()
+        private void Update()
         {
-            Session.Day.PhaseChanged += Show;
-            Show(Session.Day.Phase);
+            if (Services == null) return;
+            float angle = Session.Day.Phase == DayPhase.Management ? 0 : 180;
+            sign.localRotation = Quaternion.Slerp(sign.localRotation, Quaternion.Euler(0, angle, 0), TurnSpeed * Time.deltaTime);
         }
-
-        private void Show(DayPhase phase) =>
-            sign.material.color = phase == DayPhase.Management ? new Color(0.85f, 0.2f, 0.2f) : new Color(0.2f, 0.75f, 0.3f);
     }
 }
