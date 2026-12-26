@@ -74,9 +74,10 @@ namespace CookingJourney.Game
         private string DescribeTools()
         {
             Tool[] owned = interactor.OwnedTools.ToArray();
-            string list = owned.Length < 2 ? "" : string.Join("    ", owned.Select(tool =>
+            string list = owned.Length < 2 ? "" : string.Join("  |  ", owned.Select(tool =>
                 tool == interactor.Current ? $"<b>[{(int)tool.Kind + 1}] {tool.Name}</b>" : $"{(int)tool.Kind + 1} {tool.Name}"));
-            return session.Shop.Stats.CanSeason ? $"{list}    E Nêm" : list;
+            if (!session.Shop.Stats.CanSeason) return list;
+            return list == "" ? "Giữ E: Nêm" : $"{list}  |  Giữ E: Nêm";
         }
 
         private void RefreshDay(DayCycle day)

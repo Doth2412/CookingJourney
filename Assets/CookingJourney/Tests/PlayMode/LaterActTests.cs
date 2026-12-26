@@ -5,6 +5,7 @@ using CookingJourney.Game;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 /// <summary>The verbs of acts two to four, the machines and the endings, played in the real scene.</summary>
 public class LaterActTests : KitchenFixture
@@ -155,7 +156,10 @@ public class LaterActTests : KitchenFixture
         yield return LoadAct(3);
         Game.Session.Debt.Pay();
         Assert.IsTrue(IsOpen("letter"), "the truth comes first");
-        Game.Session.Campaign.ReturnRecipe();
+        Press("letter-close");
+        Assert.IsTrue(IsOpen("ending"));
+        Press("ending-return");
+        Assert.IsTrue(Game.Session.Campaign.IsEpilogue);
         CloseAllScreens();
         yield return null;
         Assert.IsNotNull(GameObject.Find("First shop"), "the old counter is back");
@@ -172,6 +176,9 @@ public class LaterActTests : KitchenFixture
         }
         Assert.IsTrue(Game.Session.Campaign.IsEpilogueOver);
         Assert.IsTrue(IsOpen("letter"), "his last words");
+        Press("letter-close");
+        Assert.IsTrue(IsOpen("credits"), "the game ends");
+        StringAssert.Contains("ngày đứng bếp", Game.GetComponent<UIDocument>().rootVisualElement.Q<Label>("credits-stats").text);
     }
 
     [UnityTest]

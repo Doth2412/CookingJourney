@@ -64,6 +64,14 @@ public abstract class KitchenFixture
         Time.timeScale = 1;
     }
 
+    protected void Press(string buttonName)
+    {
+        Button button = Game.GetComponent<UIDocument>().rootVisualElement.Q<Button>(buttonName);
+        using NavigationSubmitEvent press = NavigationSubmitEvent.GetPooled();
+        press.target = button;
+        button.SendEvent(press);
+    }
+
     protected bool IsOpen(string screen) =>
         !Game.GetComponent<UIDocument>().rootVisualElement.Q(screen).ClassListContains("hidden");
 }

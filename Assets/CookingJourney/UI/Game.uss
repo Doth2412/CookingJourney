@@ -52,7 +52,8 @@ Button:disabled { opacity: 0.45; }
 .grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; flex-shrink: 0; }
 .grid > * { width: 49%; }
 .grid Button { font-size: 18px; padding: 4px 6px; }
-.grid Label { font-size: 20px; }
+.grid Label { font-size: 17px; }
+.grid > .row { width: 47%; }
 .order__code { font-size: 38px; -unity-font-style: bold; }
 .order--claimed { opacity: 0.4; }
 #tools { position: absolute; left: 0; right: 0; bottom: 26px; -unity-text-align: lower-center; }
