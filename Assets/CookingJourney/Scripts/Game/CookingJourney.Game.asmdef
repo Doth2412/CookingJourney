@@ -1,0 +1,1 @@
+{ "name": "CookingJourney.Game", "rootNamespace": "CookingJourney.Game", "references": ["CookingJourney.Core", "Unity.InputSystem"], "autoReferenced": true }

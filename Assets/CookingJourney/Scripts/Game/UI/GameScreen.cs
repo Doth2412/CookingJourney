@@ -1,0 +1,36 @@
+using System;
+using UnityEngine.UIElements;
+
+namespace CookingJourney.Game
+{
+    /// <summary>A window that covers the game and can be opened and closed.</summary>
+    public abstract class GameScreen
+    {
+        private const string HiddenClass = "hidden";
+
+        protected VisualElement Root { get; }
+        public bool IsOpen => !Root.ClassListContains(HiddenClass);
+        public event Action Toggled;
+
+        protected GameScreen(VisualElement root) => Root = root;
+
+        public void Open()
+        {
+            OnOpening();
+            SetOpen(true);
+        }
+
+        public void Close()
+        {
+            if (IsOpen) SetOpen(false);
+        }
+
+        protected virtual void OnOpening() { }
+
+        private void SetOpen(bool isOpen)
+        {
+            Root.EnableInClassList(HiddenClass, !isOpen);
+            Toggled?.Invoke();
+        }
+    }
+}
