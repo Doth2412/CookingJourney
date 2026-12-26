@@ -1,0 +1,36 @@
+using System;
+
+namespace CookingJourney.Core
+{
+    [Serializable]
+    public sealed class StockItem
+    {
+        public string Id;
+        public int Count;
+    }
+
+    /// <summary>Plain data written to disk. Fields are public so that any serializer can use them.</summary>
+    [Serializable]
+    public sealed class SaveData
+    {
+        public const int CurrentVersion = 1;
+
+        public int Version;
+        public int Day;
+        public double Money;
+        public double Debt;
+        public string Forecast;
+        public int PriceTier;
+        public string[] Upgrades;
+        public string[] Menu;
+        public StockItem[] Stock;
+    }
+
+    public interface ISaveStore
+    {
+        /// <summary>Returns null when there is no usable save.</summary>
+        SaveData Load();
+        void Save(SaveData data);
+        void Delete();
+    }
+}
