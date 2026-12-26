@@ -1,3 +1,4 @@
+using System.Linq;
 using CookingJourney.Core;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -12,17 +13,21 @@ namespace CookingJourney.Game
     {
         [SerializeField] private FoodLook foodLook;
         [SerializeField] private KitchenAudio kitchenAudio;
+        [SerializeField] private MusicPlayer music;
+        [SerializeField] private Juice juice;
         [SerializeField] private PlayerController player;
         [SerializeField] private PlayerInteractor interactor;
         [SerializeField] private PlayerHand hand;
         [SerializeField] private Camera playerCamera;
         [SerializeField] private CustomerLine customers;
+        [SerializeField] private DeliveryService deliveries;
         [SerializeField] private RestaurantLayout layout;
+        [SerializeField] private CodeBoard codeBoard;
         [SerializeField] private ManagementComputer computer;
         [SerializeField] private UIDocument document;
 
         private ISaveStore saves;
-        private Interactable[] interactables;
+        private GameServices services;
         private ScreenManager screens;
         private Hud hud;
 
@@ -39,21 +44,58 @@ namespace CookingJourney.Game
             SaveData save = saves.Load();
             bool isNewGame = save == null;
             Session = new GameSession(content, save ?? content.NewGame(), new System.Random());
+            services = new GameServices(Session, new FoodFactory(foodLook, content), kitchenAudio, juice);
 
-            var services = new GameServices(Session, new FoodFactory(foodLook), kitchenAudio);
-            interactables = FindObjectsByType<Interactable>(FindObjectsInactive.Include);
-            foreach (Interactable interactable in interactables) interactable.Construct(services);
+            ConnectScene();
+            ConnectUi();
+            ConnectStory();
+            if (isNewGame) screens.Deliver(content.Acts[0].Opening);
+            if (Session.Campaign.MustChooseEnding) screens.OpenEnding();
+        }
+
+        private void ConnectScene()
+        {
+            foreach (Interactable interactable in FindObjectsByType<Interactable>(FindObjectsInactive.Include)) interactable.Construct(services);
+            interactor.Construct(services);
             customers.Construct(services);
-            layout.Construct(Session.Shop);
+            deliveries.Construct(services);
+            layout.Construct(services);
+            codeBoard.Construct(Session);
+            music.Construct(Session);
+        }
 
+        private void ConnectUi()
+        {
+            var settings = new GameSettings(player, playerCamera, juice, Session.Day);
             VisualElement root = document.rootVisualElement;
             hud = new Hud(root.Q("hud"), services, customers, interactor, playerCamera);
-            screens = new ScreenManager(root, Session, player, Restart);
+            screens = new ScreenManager(root, Session, player, settings, Restart);
             computer.Opened += screens.OpenManagement;
             Session.Day.PhaseChanged += OnPhaseChanged;
-            Session.Campaign.ActStarted += act => screens.Deliver(act.Opening);
             Session.Shop.Purchased += upgrade => kitchenAudio.Play(Sound.Buy, player.transform.position);
-            if (isNewGame) screens.Deliver(content.Acts[0].Opening);
+        }
+
+        private void ConnectStory()
+        {
+            Campaign campaign = Session.Campaign;
+            campaign.StageChanged += () =>
+            {
+                ClearKitchen();
+                screens.CloseManagement();
+                Save();
+                if (campaign.Ending == Ending.KeptRecipe) screens.Deliver(Endings.Kept);
+                if (campaign.Ending == Ending.ReturnedRecipe) screens.Deliver(Endings.Returned);
+            };
+            campaign.ActStarted += act => screens.Deliver(act.Opening);
+            campaign.EndlessCreditorPaid += () =>
+                screens.Deliver(Endings.EndlessCreditor(campaign.Creditor, MoneyFormat.Format(Session.Debt.Remaining)));
+            campaign.EndingReached += () =>
+            {
+                screens.CloseManagement();
+                Save();
+                screens.Deliver(Endings.Truth, screens.OpenEnding);
+            };
+            campaign.EpilogueFinished += () => screens.Deliver(Endings.LastWords, screens.OpenCredits);
         }
 
         private void Update()
@@ -67,20 +109,27 @@ namespace CookingJourney.Game
 
         private void OnApplicationQuit()
         {
-            if (Session != null && Session.Day.Phase == DayPhase.Management) saves.Save(Session.Capture());
+            if (Session != null && Session.Day.Phase == DayPhase.Management) Save();
         }
 
         /// <summary>Saves between shifts only, so quitting during service replays that day.</summary>
         private void OnPhaseChanged(DayPhase phase)
         {
             if (phase == DayPhase.Service) return;
-            saves.Save(Session.Capture());
+            Save();
             if (phase != DayPhase.Management) return;
-            hand.Discard();
-            foreach (Interactable interactable in interactables)
-                if (interactable != null) interactable.ResetForNewDay();
-            screens.OpenManagement();
+            ClearKitchen();
+            if (!Session.Campaign.IsEpilogue) screens.OpenManagement();
         }
+
+        private void ClearKitchen()
+        {
+            hand.Discard();
+            foreach (FlyingFood food in FindObjectsByType<FlyingFood>()) Destroy(food.gameObject);
+            foreach (Interactable interactable in services.Interactables.ToArray()) interactable.ResetForNewDay();
+        }
+
+        private void Save() => saves.Save(Session.Capture());
 
         private void Restart()
         {

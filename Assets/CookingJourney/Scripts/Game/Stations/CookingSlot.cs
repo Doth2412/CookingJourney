@@ -5,7 +5,7 @@ using UnityEngine;
 namespace CookingJourney.Game
 {
     /// <summary>One place that cooks one item.</summary>
-    public sealed class CookingSlot : Interactable
+    public sealed class CookingSlot : Interactable, IFoodSource
     {
         [SerializeField] private string[] acceptedIngredientIds;
         [Tooltip("The slot takes its own ingredient from the pantry, like a drink machine.")]
@@ -15,8 +15,14 @@ namespace CookingJourney.Game
 
         private CookingStation station;
         private Doneness lastDoneness;
+        private IngredientItem reserved;
 
         public IngredientItem Item { get; private set; }
+
+        /// <summary>True when nothing cooks here and nothing is on its way.</summary>
+        public bool IsFree => IsKitchenOpen && Item == null && reserved == null;
+        public bool WantsFlip => Item != null && Item.Cooking.CanFlip && !Item.Cooking.IsReady && Item.Cooking.HeatedSide != Doneness.Raw;
+        public bool HasFood => Item != null && Item.Cooking.Grade == FoodGrade.Perfect;
 
         private string OwnIngredientId => acceptedIngredientIds[0];
 
@@ -28,11 +34,11 @@ namespace CookingJourney.Game
             if (Item == null)
             {
                 if (Accepts(hand.Held)) return $"Đặt {hand.Held.DisplayName}";
-                return feedsItself && hand.IsEmpty ? $"Rót {Session.Pantry.Find(OwnIngredientId).Name}" : null;
+                return feedsItself && !hand.IsFull ? $"Rót {Session.Pantry.Find(OwnIngredientId).Name}" : null;
             }
 
             string state = Describe(Item.Cooking.HeatedSide);
-            if (Item.Cooking.IsReady) return hand.IsEmpty ? $"Lấy {Item.DisplayName} ({state})" : null;
+            if (Item.Cooking.IsReady) return !hand.IsFull ? $"Lấy {Item.DisplayName} ({state})" : null;
             return Item.Cooking.CanFlip ? $"Lật {Item.DisplayName} ({state})" : null;
         }
 
@@ -56,6 +62,20 @@ namespace CookingJourney.Game
             Services.Audio.Play(Sound.Flip, transform.position);
         }
 
+        public bool Accepts(string ingredientId) => acceptedIngredientIds.Contains(ingredientId);
+
+        /// <summary>Keeps the slot for food that is still in the air.</summary>
+        public void Reserve(IngredientItem item) => reserved = item;
+
+        public void FlipFromAfar() => station.FlipFrom(this);
+
+        public CarriedItem TakeFood() => RemoveItem();
+
+        public override bool CanReceive(CarriedItem item) =>
+            IsKitchenOpen && Item == null && Accepts(item) && (reserved == null || reserved == item);
+
+        public override void Receive(CarriedItem item) => Place((IngredientItem)item);
+
         public override void ResetForNewDay()
         {
             if (Item != null) Destroy(RemoveItem().gameObject);
@@ -64,7 +84,7 @@ namespace CookingJourney.Game
         private void Update()
         {
             if (Item == null) return;
-            Item.Cooking.Advance(Time.deltaTime);
+            Item.Cooking.Advance(Time.deltaTime * Session.Shop.Stats.CookSpeed, Session.Shop.Stats.NeverBurns);
             Doneness doneness = Item.Cooking.HeatedSide;
             if (doneness == Doneness.Perfect && lastDoneness != Doneness.Perfect)
                 Services.Audio.Play(Sound.Perfect, transform.position);
@@ -73,7 +93,7 @@ namespace CookingJourney.Game
         }
 
         private bool Accepts(CarriedItem item) =>
-            item is IngredientItem food && acceptedIngredientIds.Contains(food.Ingredient.Id);
+            item is IngredientItem food && Accepts(food.Ingredient.Id) && !food.Cooking.IsReady;
 
         private IngredientItem CreateOwnItem()
         {
@@ -84,6 +104,7 @@ namespace CookingJourney.Game
         private void Place(IngredientItem item)
         {
             Item = item;
+            reserved = null;
             item.MoveTo(transform, Vector3.zero);
             lastDoneness = item.Cooking.HeatedSide;
             sizzle.Play();

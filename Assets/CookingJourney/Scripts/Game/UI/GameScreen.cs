@@ -12,6 +12,9 @@ namespace CookingJourney.Game
         public bool IsOpen => !Root.ClassListContains(HiddenClass);
         public event Action Toggled;
 
+        /// <summary>True when Escape may close the window.</summary>
+        public virtual bool CanCancel => true;
+
         protected GameScreen(VisualElement root) => Root = root;
 
         public void Open()

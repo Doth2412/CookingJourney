@@ -15,6 +15,7 @@ namespace CookingJourney.Game
         private CharacterController body;
         private PlayerInputReader input;
         private float pitch;
+        private Vector3 startPosition;
         private bool hasControl;
 
         public float WalkSpeed { get; set; } = 3.5f;
@@ -36,6 +37,16 @@ namespace CookingJourney.Game
         {
             body = GetComponent<CharacterController>();
             input = new PlayerInputReader();
+        }
+
+        private void Start() => startPosition = transform.position;
+
+        public void ReturnToStart()
+        {
+            body.enabled = false;
+            transform.SetPositionAndRotation(startPosition, Quaternion.identity);
+            body.enabled = true;
+            pitch = 0;
         }
 
         private void Update()

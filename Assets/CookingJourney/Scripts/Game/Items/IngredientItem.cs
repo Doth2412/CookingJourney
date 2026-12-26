@@ -15,18 +15,24 @@ namespace CookingJourney.Game
         private Transform model;
         private Color rawColor;
         private float flipTimeLeft;
+        private bool isDish;
+        private bool isSeasoned;
 
         public Ingredient Ingredient { get; private set; }
         public CookingProcess Cooking { get; private set; }
         public float Height { get; private set; }
 
-        public FoodPortion Portion => new FoodPortion(Ingredient.Id, Cooking?.Grade ?? FoodGrade.Perfect);
+        public FoodPortion Portion => new FoodPortion(Ingredient.Id, isSeasoned ? FoodGrade.Perfect : Cooking?.Grade ?? FoodGrade.Perfect);
+        public bool NeedsShaking => Ingredient.IsShaken && !Cooking.IsReady;
         public bool IsUntouched => Cooking == null || (Cooking.HeatedSeconds <= 0 && Cooking.VisibleSide == Doneness.Raw);
         public override string DisplayName => Ingredient.Name;
-        public override bool IsServable => Cooking != null && !Cooking.CanFlip;
+        public override bool IsServable => isDish && Cooking.IsReady;
+        public override Color Color => rawColor;
         public override Dish AsDish() => new Dish(new[] { Portion });
+        public override void Season() => isSeasoned = true;
 
-        public void Initialize(Ingredient ingredient, Transform foodModel, Renderer top, Renderer bottom, Color color, float height)
+        public void Initialize(Ingredient ingredient, Transform foodModel, Renderer top, Renderer bottom, Color color, float height,
+            bool isWholeDish)
         {
             Ingredient = ingredient;
             Cooking = ingredient.StartCooking();
@@ -35,6 +41,7 @@ namespace CookingJourney.Game
             bottomSide = bottom;
             rawColor = color;
             Height = height;
+            isDish = isWholeDish;
         }
 
         public void PlayFlip() => flipTimeLeft = FlipSeconds;

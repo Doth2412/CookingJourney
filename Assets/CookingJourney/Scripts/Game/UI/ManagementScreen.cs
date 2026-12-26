@@ -39,9 +39,13 @@ namespace CookingJourney.Game
             if (IsOpen) Refresh();
         }
 
+        private string DescribeAct() => session.Campaign.IsEndless
+            ? $"Vô tận, chủ nợ thứ {session.Campaign.EndlessLevel}"
+            : $"Chặng {session.Campaign.ActIndex + 1}: {session.Campaign.Act.Title}";
+
         private void Refresh()
         {
-            title.text = $"Ngày {session.Day.Day}   {MoneyFormat.Format(session.Wallet.Balance)}";
+            title.text = $"{DescribeAct()}   |   Ngày {session.Day.Day}   |   {MoneyFormat.Format(session.Wallet.Balance)}";
             foreach (ManagementPanel panel in panels) panel.Refresh();
         }
     }

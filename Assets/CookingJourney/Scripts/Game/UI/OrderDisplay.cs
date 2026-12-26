@@ -6,16 +6,20 @@ using UnityEngine.UIElements;
 
 namespace CookingJourney.Game
 {
-    /// <summary>Keeps a ticket at the top and a bubble over the head for each waiting customer.</summary>
+    /// <summary>Tickets at the side for the most urgent orders, and a bubble over the head of each customer in view.</summary>
     public sealed class OrderDisplay
     {
+        private const int MaxTickets = 5;
+        private const float NearDistance = 5f;
+        private const float MinBubbleScale = 0.45f;
+
         private readonly VisualElement tickets;
         private readonly VisualElement bubbles;
         private readonly CustomerLine line;
         private readonly FoodFactory food;
         private readonly Camera camera;
-        private readonly Dictionary<CustomerOrder, (OrderCard ticket, OrderCard bubble)> cards =
-            new Dictionary<CustomerOrder, (OrderCard, OrderCard)>();
+        private readonly Dictionary<CustomerOrder, OrderCard> ticketCards = new Dictionary<CustomerOrder, OrderCard>();
+        private readonly Dictionary<CustomerOrder, OrderCard> bubbleCards = new Dictionary<CustomerOrder, OrderCard>();
 
         public OrderDisplay(VisualElement hud, CustomerLine line, FoodFactory food, Camera camera)
         {
@@ -29,40 +33,40 @@ namespace CookingJourney.Game
         public void Refresh()
         {
             CustomerAvatar[] waiting = line.Waiting.ToArray();
-            foreach (CustomerOrder gone in cards.Keys.Except(waiting.Select(avatar => avatar.Order)).ToArray()) Remove(gone);
-            foreach (CustomerAvatar avatar in waiting)
+            Sync(tickets, ticketCards, waiting.Select(avatar => avatar.Order).Where(order => !order.IsClaimedByMachine)
+                .OrderBy(order => order.PatienceLeft).Take(MaxTickets).ToArray());
+            Sync(bubbles, bubbleCards, waiting.Select(avatar => avatar.Order).ToArray());
+            foreach (CustomerAvatar avatar in waiting) Place(bubbleCards[avatar.Order], avatar.BubblePosition);
+        }
+
+        private void Sync(VisualElement parent, Dictionary<CustomerOrder, OrderCard> cards, CustomerOrder[] orders)
+        {
+            foreach (CustomerOrder gone in cards.Keys.Except(orders).ToArray())
             {
-                if (!cards.ContainsKey(avatar.Order)) Add(avatar.Order);
-                (OrderCard ticket, OrderCard bubble) = cards[avatar.Order];
-                ticket.Refresh();
-                bubble.Refresh();
-                Place(bubble, avatar.BubblePosition);
+                cards[gone].RemoveFromHierarchy();
+                cards.Remove(gone);
             }
-        }
-
-        private void Add(CustomerOrder order)
-        {
-            var ticket = new OrderCard(order, food.ColorOf);
-            var bubble = new OrderCard(order, food.ColorOf);
-            bubble.AddToClassList("order--bubble");
-            tickets.Add(ticket);
-            bubbles.Add(bubble);
-            cards.Add(order, (ticket, bubble));
-        }
-
-        private void Remove(CustomerOrder order)
-        {
-            cards[order].ticket.RemoveFromHierarchy();
-            cards[order].bubble.RemoveFromHierarchy();
-            cards.Remove(order);
+            foreach (CustomerOrder order in orders)
+            {
+                if (!cards.TryGetValue(order, out OrderCard card))
+                {
+                    card = new OrderCard(order, food.ColorOf);
+                    cards.Add(order, card);
+                    parent.Add(card);
+                    if (parent == bubbles) card.AddToClassList("order--bubble");
+                }
+                card.Refresh();
+            }
         }
 
         private void Place(VisualElement bubble, Vector3 position)
         {
-            bool isInFront = camera.WorldToViewportPoint(position).z > 0;
-            bubble.style.visibility = isInFront ? Visibility.Visible : Visibility.Hidden;
-            if (!isInFront) return;
+            float depth = camera.WorldToViewportPoint(position).z;
+            bubble.style.visibility = depth > 0 ? Visibility.Visible : Visibility.Hidden;
+            if (depth <= 0) return;
             Vector2 point = RuntimePanelUtils.CameraTransformWorldToPanel(bubbles.panel, position, camera);
+            float scale = Mathf.Clamp(NearDistance / depth, MinBubbleScale, 1);
+            bubble.style.scale = new Scale(new Vector3(scale, scale, 1));
             bubble.style.left = point.x;
             bubble.style.top = point.y;
         }

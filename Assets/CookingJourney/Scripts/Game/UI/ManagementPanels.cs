@@ -49,6 +49,14 @@ namespace CookingJourney.Game
             return row;
         }
 
+        /// <summary>Lays its children out in two columns.</summary>
+        public static VisualElement Grid()
+        {
+            var grid = new VisualElement();
+            grid.AddToClassList("grid");
+            return grid;
+        }
+
         public static Button Button(string text, Action clicked, bool isEnabled = true)
         {
             var button = new Button(clicked) { text = text };
@@ -80,7 +88,7 @@ namespace CookingJourney.Game
             parent.Add(UiKit.Row($"Bán {ledger.Served} món ({ledger.Perfect} hoàn hảo)", MoneyFormat.Format(ledger.Revenue)));
             parent.Add(UiKit.Row("Tip", MoneyFormat.Format(ledger.Tips)));
             parent.Add(UiKit.Row("Nguyên liệu", MoneyFormat.Format(-ledger.Ingredients)));
-            parent.Add(UiKit.Row("Tiền điện", MoneyFormat.Format(-ledger.Bill)));
+            parent.Add(UiKit.Row(Session.Campaign.Act.BillName, MoneyFormat.Format(-ledger.Bill)));
             parent.Add(UiKit.Row("Lãi", MoneyFormat.Format(ledger.Profit), "total"));
             if (ledger.Lost > 0) parent.Add(UiKit.Text($"{ledger.Lost} khách bỏ về", "muted"));
         }
@@ -100,18 +108,16 @@ namespace CookingJourney.Game
 
     public sealed class DebtPanel : ManagementPanel
     {
-        public DebtPanel(VisualElement root, GameSession session) : base(root, session, "Nợ ngân hàng") { }
+        public DebtPanel(VisualElement root, GameSession session) : base(root, session, "Khoản nợ") { }
 
         protected override void Draw(VisualElement parent)
         {
-            if (Session.Debt.IsPaid)
-            {
-                parent.Add(UiKit.Text("Đã trả hết!"));
-                return;
-            }
+            parent.Add(UiKit.Text(Session.Campaign.Creditor, "muted"));
             double payment = Math.Min(Session.Wallet.Balance, Session.Debt.Remaining);
             parent.Add(UiKit.Row("Còn nợ", MoneyFormat.Format(Session.Debt.Remaining), "total"));
             parent.Add(UiKit.Button($"Trả {MoneyFormat.Format(payment)}", () => Session.Debt.Pay(), payment > 0));
+            if (Session.Campaign.IsEndless)
+                parent.Add(UiKit.Choice("Trả lại công thức, về quầy cũ", false, Session.Campaign.ReturnRecipe));
         }
     }
 
@@ -119,8 +125,8 @@ namespace CookingJourney.Game
     {
         private static readonly (UpgradeBranch branch, string title)[] Branches =
         {
-            (UpgradeBranch.Menu, "Menu: món đắt hơn"),
-            (UpgradeBranch.Kitchen, "Bếp: nấu nhanh hơn"),
+            (UpgradeBranch.Menu, "Menu: món mới, giá cao hơn"),
+            (UpgradeBranch.Kitchen, "Bếp: nấu nhanh hơn, máy móc"),
             (UpgradeBranch.Shop, "Quán: đông khách hơn")
         };
 
@@ -153,8 +159,10 @@ namespace CookingJourney.Game
         {
             MenuBoard menu = Session.Menu;
             parent.Add(UiKit.Text($"Chọn tối đa {menu.Slots} món", "muted"));
+            VisualElement dishes = UiKit.Grid();
+            parent.Add(dishes);
             foreach (Recipe recipe in menu.Unlocked)
-                parent.Add(UiKit.Choice($"{recipe.Name}: {MoneyFormat.Format(menu.PriceOf(recipe))}", menu.IsSelected(recipe),
+                dishes.Add(UiKit.Choice($"{recipe.Name}: {MoneyFormat.Format(menu.PriceOf(recipe))}", menu.IsSelected(recipe),
                     () => menu.TryToggle(recipe)));
 
             var tiers = new VisualElement();
@@ -176,15 +184,18 @@ namespace CookingJourney.Game
         protected override void Draw(VisualElement parent)
         {
             double marketFactor = Session.Day.Forecast.IngredientCostFactor;
+            VisualElement stock = UiKit.Grid();
+            parent.Add(stock);
             foreach (string id in Session.Menu.Selected.SelectMany(recipe => recipe.IngredientIds).Distinct())
-                parent.Add(UiKit.Row(Session.Pantry.Find(id).Name, Session.Pantry.Count(id).ToString()));
+                stock.Add(UiKit.Row(Session.Pantry.Find(id).Name, Session.Pantry.Count(id).ToString()));
 
             IReadOnlyDictionary<string, int> plan = Session.Day.RestockPlan;
             double cost = Session.Pantry.CostOf(plan, marketFactor);
             string text = plan.Count == 0 ? "Đủ dùng cho hôm nay" : $"Đặt đủ: {MoneyFormat.Format(cost)}";
             parent.Add(UiKit.Button(text, () => Session.Pantry.TryBuy(plan, marketFactor),
                 plan.Count > 0 && Session.Wallet.CanAfford(cost)));
-            parent.Add(UiKit.Text("Đồ thừa hỏng một nửa qua đêm. Thiếu thì giao gấp, giá gấp 3.", "muted"));
+            string spoilage = Session.Shop.Stats.KeepsFoodFresh ? "Đồ thừa nằm trong tủ đông." : "Đồ thừa hỏng một nửa qua đêm.";
+            parent.Add(UiKit.Text($"{spoilage} Thiếu thì giao gấp, giá gấp 3.", "muted"));
         }
     }
 }

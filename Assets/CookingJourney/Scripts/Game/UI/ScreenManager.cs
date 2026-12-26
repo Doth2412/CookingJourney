@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using CookingJourney.Core;
 using UnityEngine;
@@ -11,44 +10,38 @@ namespace CookingJourney.Game
     public sealed class ScreenManager
     {
         private readonly PlayerController player;
-        private readonly Queue<Letter> letters = new Queue<Letter>();
         private readonly ManagementScreen management;
         private readonly LetterScreen letter;
         private readonly PauseScreen pause;
+        private readonly EndingScreen ending;
+        private readonly CreditsScreen credits;
         private readonly GameScreen[] all;
 
-        public ScreenManager(VisualElement root, GameSession session, PlayerController player, Action restart)
+        public ScreenManager(VisualElement root, GameSession session, PlayerController player, GameSettings settings, Action restart)
         {
             this.player = player;
             management = new ManagementScreen(root.Q("management"), session);
             letter = new LetterScreen(root.Q("letter"));
-            pause = new PauseScreen(root.Q("pause"), player, restart);
-            all = new GameScreen[] { management, letter, pause };
+            ending = new EndingScreen(root.Q("ending"), session.Campaign);
+            credits = new CreditsScreen(root.Q("credits"), session, restart);
+            pause = new PauseScreen(root.Q("pause"), settings, restart);
+            all = new GameScreen[] { management, letter, ending, credits, pause };
             foreach (GameScreen screen in all) screen.Toggled += ApplyFocus;
-            letter.Toggled += ShowNextLetter;
             ApplyFocus();
         }
 
         public void OpenManagement() => management.Open();
-
-        public void Deliver(Letter newLetter)
-        {
-            letters.Enqueue(newLetter);
-            ShowNextLetter();
-        }
+        public void CloseManagement() => management.Close();
+        public void OpenEnding() => ending.Open();
+        public void OpenCredits() => credits.Open();
+        public void Deliver(Letter newLetter, Action whenRead = null) => letter.Deliver(newLetter, whenRead);
 
         /// <summary>Escape closes the top window, or pauses when none is open.</summary>
         public void HandleCancel()
         {
             GameScreen top = all.LastOrDefault(screen => screen.IsOpen);
-            if (letter.IsOpen) letter.Close();
-            else if (top != null) top.Close();
-            else pause.Open();
-        }
-
-        private void ShowNextLetter()
-        {
-            if (!letter.IsOpen && letters.Count > 0) letter.Show(letters.Dequeue());
+            if (top == null) pause.Open();
+            else if (top.CanCancel) top.Close();
         }
 
         private void ApplyFocus()

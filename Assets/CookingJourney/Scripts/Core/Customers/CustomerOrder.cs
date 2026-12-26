@@ -20,6 +20,9 @@ namespace CookingJourney.Core
         /// <summary>True while a machine is making or bringing this order.</summary>
         public bool IsClaimedByMachine { get; internal set; }
 
+        /// <summary>True once the player has a dish for this order. It is only a hint, the order stays open.</summary>
+        public bool IsPlannedByPlayer { get; set; }
+
         public CustomerOrder(CustomerProfile customer, Recipe recipe, double price, int spot, float patienceFactor)
         {
             Customer = customer;

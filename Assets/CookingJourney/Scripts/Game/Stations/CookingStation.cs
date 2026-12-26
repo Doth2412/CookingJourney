@@ -9,6 +9,7 @@ namespace CookingJourney.Game
         [SerializeField] private CookingSlot[] slots;
 
         public int FlipWidth { get; set; } = 1;
+        public int SlotCount => slots.Length;
 
         private void Awake()
         {
@@ -28,7 +29,7 @@ namespace CookingJourney.Game
             for (int i = 1, flipped = 1; i < slots.Length && flipped < FlipWidth; i++)
             {
                 CookingSlot slot = slots[(start + i) % slots.Length];
-                if (slot.Item == null || slot.Item.Cooking.IsReady || !slot.Item.Cooking.CanFlip) continue;
+                if (!slot.WantsFlip) continue;
                 slot.Flip();
                 flipped++;
             }

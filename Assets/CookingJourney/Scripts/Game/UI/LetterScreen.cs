@@ -1,15 +1,38 @@
+using System;
+using System.Collections.Generic;
 using CookingJourney.Core;
 using UnityEngine.UIElements;
 
 namespace CookingJourney.Game
 {
+    /// <summary>Shows letters one after another.</summary>
     public sealed class LetterScreen : GameScreen
     {
-        public LetterScreen(VisualElement root) : base(root) =>
-            Root.Q<Button>("letter-close").clicked += Close;
+        private readonly Queue<(Letter letter, Action whenRead)> waiting = new Queue<(Letter, Action)>();
+        private Action whenCurrentIsRead;
 
-        public void Show(Letter letter)
+        public LetterScreen(VisualElement root) : base(root)
         {
+            Root.Q<Button>("letter-close").clicked += Close;
+            Toggled += ShowNext;
+        }
+
+        public void Deliver(Letter letter, Action whenRead = null)
+        {
+            waiting.Enqueue((letter, whenRead));
+            ShowNext();
+        }
+
+        private void ShowNext()
+        {
+            if (IsOpen) return;
+            Action whenRead = whenCurrentIsRead;
+            whenCurrentIsRead = null;
+            whenRead?.Invoke();
+            if (IsOpen || waiting.Count == 0) return;
+
+            Letter letter;
+            (letter, whenCurrentIsRead) = waiting.Dequeue();
             Root.Q<Label>("letter-from").text = letter.From;
             Root.Q<Label>("letter-body").text = letter.Body;
             Open();

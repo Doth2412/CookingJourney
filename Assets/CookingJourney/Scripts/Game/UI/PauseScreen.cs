@@ -6,21 +6,35 @@ namespace CookingJourney.Game
 {
     public sealed class PauseScreen : GameScreen
     {
-        private const string SensitivityKey = "sensitivity";
-
-        public PauseScreen(VisualElement root, PlayerController player, Action restart) : base(root)
+        public PauseScreen(VisualElement root, GameSettings settings, Action restart) : base(root)
         {
-            var sensitivity = Root.Q<Slider>("sensitivity");
-            player.Sensitivity = PlayerPrefs.GetFloat(SensitivityKey, 1f);
-            sensitivity.SetValueWithoutNotify(player.Sensitivity);
-            sensitivity.RegisterValueChangedCallback(change =>
-            {
-                player.Sensitivity = change.newValue;
-                PlayerPrefs.SetFloat(SensitivityKey, change.newValue);
-            });
+            Bind(Root.Q<Slider>("sensitivity"), settings.Sensitivity, value => settings.Sensitivity = value);
+            Bind(Root.Q<Slider>("fov"), settings.FieldOfView, value => settings.FieldOfView = value);
+            Bind(Root.Q<Slider>("volume"), settings.Volume, value => settings.Volume = value);
+            Bind(Root.Q<Toggle>("shake"), settings.IsShakeEnabled, value => settings.IsShakeEnabled = value);
+            Bind(Root.Q<Toggle>("relaxed"), settings.IsRelaxed, value => settings.IsRelaxed = value);
             Root.Q<Button>("resume").clicked += Close;
-            Root.Q<Button>("restart").clicked += restart;
             Root.Q<Button>("quit").clicked += Application.Quit;
+            BindRestart(Root.Q<Button>("restart"), restart);
+        }
+
+        private static void Bind<T>(BaseField<T> field, T value, Action<T> changed)
+        {
+            field.SetValueWithoutNotify(value);
+            field.RegisterValueChangedCallback(change => changed(change.newValue));
+        }
+
+        /// <summary>Asks once more, because this deletes the save.</summary>
+        private void BindRestart(Button button, Action restart)
+        {
+            const string question = "Xóa hết và chơi lại? Bấm lần nữa";
+            string label = button.text;
+            button.clicked += () =>
+            {
+                if (button.text == question) restart();
+                else button.text = question;
+            };
+            Toggled += () => button.text = label;
         }
     }
 }

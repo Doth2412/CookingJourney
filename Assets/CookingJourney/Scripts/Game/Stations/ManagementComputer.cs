@@ -8,7 +8,7 @@ namespace CookingJourney.Game
         public event Action Opened;
 
         public override string GetPrompt(PlayerHand hand) =>
-            Session.Day.Phase == DayPhase.Management ? "Quản lý quán" : null;
+            Session.Day.Phase == DayPhase.Management && !Session.Campaign.IsEpilogue ? "Quản lý quán" : null;
 
         public override void Interact(PlayerHand hand) => Opened?.Invoke();
     }

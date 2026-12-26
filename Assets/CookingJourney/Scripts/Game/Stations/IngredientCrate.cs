@@ -18,7 +18,7 @@ namespace CookingJourney.Game
             if (!IsKitchenOpen) return null;
             string displayName = Session.Pantry.Find(ingredientId).Name;
             if (CanReturn(hand)) return $"Trả lại {displayName}";
-            if (!hand.IsEmpty) return null;
+            if (hand.IsFull) return null;
             int count = Session.Pantry.Count(ingredientId);
             return count > 0 ? $"Lấy {displayName} (còn {count})" : $"Hết {displayName}! Giao gấp, giá gấp 3";
         }
@@ -28,7 +28,7 @@ namespace CookingJourney.Game
             if (CanReturn(hand))
             {
                 Session.Pantry.Return(ingredientId);
-                hand.Discard();
+                Destroy(hand.Release().gameObject);
             }
             else
             {
@@ -38,7 +38,8 @@ namespace CookingJourney.Game
             Services.Audio.Play(Sound.Pick, transform.position);
         }
 
-        private bool CanReturn(PlayerHand hand) =>
+        /// <summary>With room left in the hand, a click takes more instead.</summary>
+        private bool CanReturn(PlayerHand hand) => hand.IsFull &&
             hand.Held is IngredientItem item && item.Ingredient.Id == ingredientId && item.IsUntouched;
     }
 }
