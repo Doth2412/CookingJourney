@@ -24,7 +24,7 @@ public abstract class KitchenFixture
     [UnitySetUp]
     public IEnumerator LoadKitchen()
     {
-        Store = new MemoryStore { Data = ActOneContent.Create().NewGame() };
+        Store = new MemoryStore { Data = GameCatalog.Create().NewGame() };
         yield return ReloadScene();
     }
 

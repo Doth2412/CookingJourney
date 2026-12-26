@@ -19,6 +19,7 @@ namespace CookingJourney.Core
         public IReadOnlyList<CustomerProfile> Regulars { get; set; }
         public Func<string, Recipe> FindRecipe { get; set; }
         public Func<Recipe, double> PriceOf { get; set; }
+        public Func<Recipe, double> Appetite { get; set; } = recipe => 1;
     }
 
     /// <summary>Runs one service: customers arrive, wait, and get served or leave.</summary>
@@ -55,7 +56,7 @@ namespace CookingJourney.Core
         {
             ElapsedSeconds += deltaSeconds;
             while (IsAcceptingCustomers && arrivals.Count > 0 && arrivals.Peek().Seconds <= ElapsedSeconds)
-                Admit(arrivals.Dequeue().Customer);
+                AdmitGroup(arrivals.Dequeue().Customer);
 
             foreach (CustomerOrder order in Orders.ToArray())
             {
@@ -67,7 +68,7 @@ namespace CookingJourney.Core
         /// <summary>Returns false when the customer hands the dish back.</summary>
         public bool TryServe(CustomerOrder order, Dish dish)
         {
-            if (spots[order.Spot] != order) return false;
+            if (spots[order.Spot] != order || order.IsBlocked) return false;
 
             FoodGrade grade = order.Judge(dish);
             if (grade == FoodGrade.Rejected)
@@ -96,7 +97,13 @@ namespace CookingJourney.Core
             CustomerLeft?.Invoke(order);
         }
 
-        private void Admit(CustomerProfile customer)
+        private void AdmitGroup(CustomerProfile customer)
+        {
+            Recipe recipe = customer.FixedRecipeId != null ? plan.FindRecipe(customer.FixedRecipeId) : PickRecipe();
+            for (int i = 0; i < customer.GroupSize; i++) Admit(customer, recipe);
+        }
+
+        private void Admit(CustomerProfile customer, Recipe recipe)
         {
             int spot = Array.IndexOf(spots, null);
             if (spot < 0)
@@ -105,10 +112,7 @@ namespace CookingJourney.Core
                 return;
             }
 
-            Recipe recipe = customer.FixedRecipeId != null
-                ? plan.FindRecipe(customer.FixedRecipeId)
-                : plan.Menu[random.Next(plan.Menu.Count)];
-            double price = customer.FixedPrice ?? plan.PriceOf(recipe);
+            double price = customer.FixedPrice ?? plan.PriceOf(recipe) * customer.PriceFactor;
             var order = new CustomerOrder(customer, recipe, price, spot, plan.PatienceFactor);
             spots[spot] = order;
             OrderPlaced?.Invoke(order);
@@ -122,7 +126,7 @@ namespace CookingJourney.Core
             const float jitter = 0.35f;
 
             List<CustomerProfile> customers = plan.Regulars.ToList();
-            while (customers.Count < plan.CustomerCount) customers.Insert(random.Next(customers.Count + 1), PickRandomCustomer());
+            while (customers.Sum(customer => customer.GroupSize) < plan.CustomerCount) customers.Insert(random.Next(customers.Count + 1), PickRandomCustomer());
 
             float gap = (plan.DurationSeconds * lastArrivalShare - firstArrival) / customers.Count;
             return customers.Select((customer, index) =>
@@ -132,15 +136,19 @@ namespace CookingJourney.Core
             }).ToArray();
         }
 
-        private CustomerProfile PickRandomCustomer()
+        private CustomerProfile PickRandomCustomer() => Pick(plan.RandomCustomers, customer => customer.SpawnWeight);
+
+        private Recipe PickRecipe() => Pick(plan.Menu, plan.Appetite);
+
+        private T Pick<T>(IReadOnlyList<T> options, Func<T, double> weightOf)
         {
-            double roll = random.NextDouble() * plan.RandomCustomers.Sum(customer => customer.SpawnWeight);
-            foreach (CustomerProfile customer in plan.RandomCustomers)
+            double roll = random.NextDouble() * options.Sum(weightOf);
+            foreach (T option in options)
             {
-                roll -= customer.SpawnWeight;
-                if (roll <= 0) return customer;
+                roll -= weightOf(option);
+                if (roll <= 0) return option;
             }
-            return plan.RandomCustomers[plan.RandomCustomers.Count - 1];
+            return options[options.Count - 1];
         }
 
         private readonly struct Arrival

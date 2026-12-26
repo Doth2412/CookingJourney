@@ -22,6 +22,14 @@ namespace CookingJourney.Core
         public IReadOnlyList<FoodPortion> Portions { get; }
         public FoodGrade Grade => Portions.Count == 0 ? FoodGrade.Rejected : Portions.Min(portion => portion.Grade);
 
+        public bool CanSeason => Grade == FoodGrade.Okay;
+
         public Dish(IEnumerable<FoodPortion> portions) => Portions = portions.ToArray();
+
+        /// <summary>The secret sauce turns an okay dish into a perfect one. It cannot save a bad one.</summary>
+        public Dish Season() => CanSeason ? Of(Portions.Select(portion => portion.IngredientId), FoodGrade.Perfect) : this;
+
+        public static Dish Of(IEnumerable<string> ingredientIds, FoodGrade grade) =>
+            new Dish(ingredientIds.Select(id => new FoodPortion(id, grade)));
     }
 }

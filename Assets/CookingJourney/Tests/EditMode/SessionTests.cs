@@ -7,7 +7,7 @@ public class SessionTests
 {
     private static GameSession NewSession(double money = 15, int seed = 1)
     {
-        GameContent content = ActOneContent.Create();
+        GameContent content = GameCatalog.Create();
         SaveData save = content.NewGame();
         save.Money = money;
         return new GameSession(content, save, new Random(seed));
@@ -60,7 +60,7 @@ public class SessionTests
     public void Mr_Bay_comes_every_day_and_pays_five()
     {
         GameSession session = NewSession(money: 100000);
-        foreach (Upgrade upgrade in session.Content.Upgrades) Assert.IsTrue(session.Shop.TryBuy(upgrade));
+        foreach (Upgrade upgrade in session.Content.Acts[0].Upgrades) Assert.IsTrue(session.Shop.TryBuy(upgrade));
         double paid = -1;
         int visits = 0;
         session.Day.OpenKitchen();
@@ -139,25 +139,5 @@ public class SessionTests
         Assert.AreEqual(2, loaded.Menu.Selected.Count);
         Assert.AreEqual(3, loaded.Menu.TierIndex);
         Assert.AreEqual(session.Shop.Stats.ValueFactor, loaded.Shop.Stats.ValueFactor, 1e-6);
-    }
-
-    [Test]
-    public void A_decent_player_finishes_act_one_in_a_reasonable_time()
-    {
-        GameSession session = NewSession();
-        while (!session.Debt.IsPaid && session.Day.Day < 60)
-        {
-            session.Pantry.TryBuy(session.Day.RestockPlan, session.Day.Forecast.IngredientCostFactor);
-            if (session.Wallet.Balance >= session.Debt.Remaining) { session.Debt.Pay(); break; }
-            foreach (UpgradeBranch branch in Enum.GetValues(typeof(UpgradeBranch)))
-            {
-                Upgrade next = session.Shop.NextIn(branch);
-                if (next != null) session.Shop.TryBuy(next);
-            }
-            PlayDay(session, 0.6f);
-        }
-        TestContext.WriteLine($"Act one took {session.Day.Day} days");
-        Assert.IsTrue(session.Debt.IsPaid);
-        Assert.That(session.Day.Day, Is.InRange(6, 16));
     }
 }

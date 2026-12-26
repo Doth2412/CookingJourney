@@ -5,7 +5,7 @@ namespace CookingJourney.Core
 {
     public static class MoneyFormat
     {
-        private static readonly string[] Suffixes = { "", "K", "M", "B", "T" };
+        private static readonly string[] Suffixes = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" };
 
         public static string Format(double amount)
         {

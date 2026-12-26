@@ -82,6 +82,7 @@ namespace CookingJourney.Core
 
         public void SpoilOvernight()
         {
+            if (shop.Stats.KeepsFoodFresh) return;
             foreach (string id in stock.Keys.ToArray()) stock[id] -= (int)(stock[id] * SpoiledShare);
             Changed?.Invoke();
         }

@@ -39,7 +39,7 @@ public class PlayerInputTests : KitchenFixture
     [UnityTest]
     public IEnumerator Everything_can_be_aimed_at()
     {
-        Store.Data.Upgrades = ActOneContent.Create().Upgrades.Select(upgrade => upgrade.Id).ToArray();
+        Store.Data.Upgrades = GameCatalog.Create().Acts[0].Upgrades.Select(upgrade => upgrade.Id).ToArray();
         yield return ReloadScene();
         foreach (Interactable target in Object.FindObjectsByType<Interactable>())
         {

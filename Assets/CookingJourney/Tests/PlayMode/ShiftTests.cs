@@ -42,7 +42,7 @@ public class ShiftTests : KitchenFixture
     {
         Assert.AreEqual(2, CountActiveGriddleSlots());
         Assert.IsNull(GameObject.Find("Fryer"));
-        Store.Data.Upgrades = ActOneContent.Create().Upgrades.Select(upgrade => upgrade.Id).ToArray();
+        Store.Data.Upgrades = GameCatalog.Create().Acts[0].Upgrades.Select(upgrade => upgrade.Id).ToArray();
         yield return ReloadScene();
         Assert.AreEqual(6, CountActiveGriddleSlots());
         Assert.IsNotNull(GameObject.Find("Fryer"));

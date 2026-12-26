@@ -9,13 +9,18 @@ namespace CookingJourney.Core
         public CookingCurve Curve { get; }
         public int Sides { get; }
 
-        public Ingredient(string id, string name, double baseCost, CookingCurve curve = null, int sides = 1)
+        /// <summary>True for drinks that get ready by shaking the hand that holds them.</summary>
+        public bool IsShaken { get; }
+
+        public Ingredient(string id, string name, double baseCost, CookingCurve curve = null, int sides = 1,
+            bool isShaken = false)
         {
             Id = id;
             Name = name;
             BaseCost = baseCost;
             Curve = curve;
             Sides = sides;
+            IsShaken = isShaken;
         }
 
         public bool NeedsCooking => Curve != null;

@@ -27,7 +27,7 @@ namespace CookingJourney.Game
 
             session.Wallet.Changed += RefreshIfOpen;
             session.Debt.Changed += RefreshIfOpen;
-            session.Shop.Purchased += RefreshIfOpen;
+            session.Shop.StatsChanged += RefreshIfOpen;
             session.Menu.Changed += RefreshIfOpen;
             session.Pantry.Changed += RefreshIfOpen;
         }

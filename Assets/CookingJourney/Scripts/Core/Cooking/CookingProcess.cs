@@ -28,7 +28,14 @@ namespace CookingJourney.Core
 
         private int NextSide => (heatedSide + 1) % secondsPerSide.Length;
 
-        public void Advance(float deltaSeconds) => secondsPerSide[heatedSide] += Math.Max(0f, deltaSeconds);
+        /// <param name="staysPerfect">Stops just before the food is overdone.</param>
+        public void Advance(float deltaSeconds, bool staysPerfect = false)
+        {
+            const float margin = 0.01f;
+            float seconds = secondsPerSide[heatedSide] + Math.Max(0f, deltaSeconds);
+            if (staysPerfect) seconds = Math.Min(seconds, Math.Max(curve.OverdoneAt - margin, secondsPerSide[heatedSide]));
+            secondsPerSide[heatedSide] = seconds;
+        }
 
         public void Flip() => heatedSide = NextSide;
     }

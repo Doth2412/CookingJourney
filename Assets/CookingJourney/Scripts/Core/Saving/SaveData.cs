@@ -21,6 +21,13 @@ namespace CookingJourney.Core
         public double Debt;
         public string Forecast;
         public int PriceTier;
+        public int Act;
+        public int ActStartDay;
+        public int EndlessLevel;
+        public Ending Ending;
+        public int TotalServed;
+        public int TotalPerfect;
+        public double TotalEarned;
         public string[] Upgrades;
         public string[] Menu;
         public StockItem[] Stock;

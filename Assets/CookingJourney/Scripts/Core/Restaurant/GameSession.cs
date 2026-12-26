@@ -11,24 +11,40 @@ namespace CookingJourney.Core
             Content = content;
             Wallet = new Wallet(save.Money);
             Debt = new Debt(Wallet, save.Debt);
-            Shop = new UpgradeShop(Wallet, content.Upgrades, content.StartingRecipeId, save.Upgrades);
+            Campaign = new Campaign(content, Debt, save);
+            Shop = new UpgradeShop(Wallet, content, Campaign, save.Upgrades);
             Menu = new MenuBoard(content.Recipes, content.PriceTiers, Shop, content.BasePrice, save.Menu, save.PriceTier);
             Pantry = new Pantry(content.Ingredients, Shop, Wallet, Debt, save.Stock.ToDictionary(item => item.Id, item => item.Count));
-            Day = new DayCycle(content, Shop, Menu, Pantry, Wallet, Debt, random, save.Day, save.Forecast);
+            Day = new DayCycle(content, Campaign, Shop, Menu, Pantry, Wallet, Debt, random, save.Day, save.Forecast);
+            Campaign.CurrentDay = () => Day.Day;
+            Records = new Records(save.TotalServed, save.TotalPerfect, save.TotalEarned);
+            Day.PhaseChanged += phase =>
+            {
+                if (phase == DayPhase.Management) Records.Add(Day.Yesterday);
+            };
         }
 
         public GameContent Content { get; }
         public Wallet Wallet { get; }
         public Debt Debt { get; }
+        public Campaign Campaign { get; }
         public UpgradeShop Shop { get; }
         public MenuBoard Menu { get; }
         public Pantry Pantry { get; }
         public DayCycle Day { get; }
+        public Records Records { get; }
 
         public SaveData Capture() => new SaveData
         {
             Version = SaveData.CurrentVersion,
             Day = Day.Day,
+            Act = Campaign.ActIndex,
+            ActStartDay = Campaign.ActStartDay,
+            EndlessLevel = Campaign.EndlessLevel,
+            Ending = Campaign.Ending,
+            TotalServed = Records.Served,
+            TotalPerfect = Records.Perfect,
+            TotalEarned = Records.Earned,
             Money = Wallet.Balance,
             Debt = Debt.Remaining,
             Forecast = Day.Forecast.Id,

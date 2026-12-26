@@ -31,7 +31,7 @@ namespace CookingJourney.Game
         public void Construct(UpgradeShop upgradeShop)
         {
             shop = upgradeShop;
-            shop.Purchased += Apply;
+            shop.StatsChanged += Apply;
             Apply();
         }
 

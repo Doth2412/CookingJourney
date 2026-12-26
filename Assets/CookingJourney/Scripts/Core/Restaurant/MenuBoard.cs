@@ -24,7 +24,7 @@ namespace CookingJourney.Core
             this.selected = selected.ToList();
             TierIndex = tierIndex;
             knownRecipes = new HashSet<string>(shop.Stats.UnlockedRecipes);
-            shop.Purchased += AddNewRecipes;
+            shop.StatsChanged += AddNewRecipes;
         }
 
         public int TierIndex { get; private set; }

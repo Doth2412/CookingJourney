@@ -35,7 +35,7 @@ namespace CookingJourney.Game
         private void Start()
         {
             saves = SaveStoreOverride ?? JsonSaveStore.Default;
-            GameContent content = ActOneContent.Create();
+            GameContent content = GameCatalog.Create();
             SaveData save = saves.Load();
             bool isNewGame = save == null;
             Session = new GameSession(content, save ?? content.NewGame(), new System.Random());
@@ -51,9 +51,9 @@ namespace CookingJourney.Game
             screens = new ScreenManager(root, Session, player, Restart);
             computer.Opened += screens.OpenManagement;
             Session.Day.PhaseChanged += OnPhaseChanged;
-            Session.Debt.PaidOff += () => screens.Deliver(ActOneLetters.PaidOff);
-            Session.Shop.Purchased += () => kitchenAudio.Play(Sound.Buy, player.transform.position);
-            if (isNewGame) screens.Deliver(ActOneLetters.Welcome);
+            Session.Campaign.ActStarted += act => screens.Deliver(act.Opening);
+            Session.Shop.Purchased += upgrade => kitchenAudio.Play(Sound.Buy, player.transform.position);
+            if (isNewGame) screens.Deliver(content.Acts[0].Opening);
         }
 
         private void Update()

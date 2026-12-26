@@ -10,6 +10,7 @@ namespace CookingJourney.Core
     public sealed class DayCycle
     {
         private readonly GameContent content;
+        private readonly Campaign campaign;
         private readonly UpgradeShop shop;
         private readonly MenuBoard menu;
         private readonly Pantry pantry;
@@ -17,10 +18,11 @@ namespace CookingJourney.Core
         private readonly Debt debt;
         private readonly Random random;
 
-        public DayCycle(GameContent content, UpgradeShop shop, MenuBoard menu, Pantry pantry, Wallet wallet, Debt debt,
+        public DayCycle(GameContent content, Campaign campaign, UpgradeShop shop, MenuBoard menu, Pantry pantry, Wallet wallet, Debt debt,
             Random random, int day, string forecastId)
         {
             this.content = content;
+            this.campaign = campaign;
             this.shop = shop;
             this.menu = menu;
             this.pantry = pantry;
@@ -36,8 +38,12 @@ namespace CookingJourney.Core
         public DayPhase Phase { get; private set; } = DayPhase.Management;
         public Forecast Forecast { get; private set; }
         public ServiceShift Shift { get; private set; }
+        public AutoKitchen Machines { get; private set; }
         public DayLedger Ledger { get; private set; } = new DayLedger();
         public DayLedger Yesterday { get; private set; }
+
+        /// <summary>An accessibility option: customers wait longer.</summary>
+        public float PatienceSetting { get; set; } = 1;
 
         public event Action<DayPhase> PhaseChanged;
 
@@ -45,6 +51,7 @@ namespace CookingJourney.Core
         {
             get
             {
+                if (campaign.IsEpilogue) return 1;
                 double tierDemand = menu.Tier.DemandFactor;
                 if (Forecast.IgnoresHighPrices) tierDemand = Math.Max(1, tierDemand);
                 double demand = content.BaseCustomers * shop.Stats.DemandFactor * tierDemand * Forecast.DemandFactor;
@@ -63,7 +70,9 @@ namespace CookingJourney.Core
         public void StartService()
         {
             RequirePhase(DayPhase.Prep);
-            Shift = new ServiceShift(CreatePlan(), Ledger, random);
+            ShiftPlan plan = campaign.IsEpilogue ? CreateEpiloguePlan() : CreatePlan();
+            Shift = new ServiceShift(plan, Ledger, random);
+            Machines = new AutoKitchen(Shift, shop.Stats, Forecast.OutageSeconds, plan.DurationSeconds, UseIngredients, random);
             Shift.OrderServed += (order, sale, grade) => wallet.Earn(sale.Total);
             EnterPhase(DayPhase.Service);
         }
@@ -72,20 +81,34 @@ namespace CookingJourney.Core
         {
             if (Phase != DayPhase.Service) return;
             Shift.Tick(deltaSeconds);
+            Machines.Tick(deltaSeconds);
             if (Shift.IsFinished) CloseDay();
         }
 
         private void CloseDay()
         {
-            debt.Charge(content.DailyBill);
-            Ledger.RecordBill(content.DailyBill);
+            PayBill();
             pantry.SpoilOvernight();
             Yesterday = Ledger;
             Ledger = new DayLedger();
             Day++;
-            if (Day > content.PatienceOfCreditor) debt.Forgive(ForgivenessToday());
+            if (!campaign.IsEpilogue) debt.Forgive(ForgivenessToday());
             Forecast = PickForecast();
+            bool wasEpilogue = campaign.IsEpilogue;
             EnterPhase(DayPhase.Management);
+            if (wasEpilogue) campaign.FinishEpilogue();
+        }
+
+        private void PayBill()
+        {
+            if (campaign.IsEpilogue) return;
+            debt.Charge(campaign.Act.DailyBill);
+            Ledger.RecordBill(campaign.Act.DailyBill);
+        }
+
+        private void UseIngredients(Recipe recipe)
+        {
+            foreach (string id in recipe.IngredientIds) pantry.Take(id, Forecast.IngredientCostFactor);
         }
 
         /// <summary>The creditor gives up a little every day, down to half of the original debt.</summary>
@@ -93,7 +116,8 @@ namespace CookingJourney.Core
         {
             const double dailyShare = 0.05;
             const int maxDays = 10;
-            return Day - content.PatienceOfCreditor <= maxDays ? content.StartingDebt * dailyShare : 0;
+            int daysOver = Day - campaign.ActStartDay + 1 - content.PatienceOfCreditor;
+            return daysOver > 0 && daysOver <= maxDays ? campaign.OriginalDebt * dailyShare : 0;
         }
 
         private Forecast PickForecast()
@@ -105,16 +129,34 @@ namespace CookingJourney.Core
         private ShiftPlan CreatePlan() => new ShiftPlan
         {
             DurationSeconds = content.ServiceSeconds,
-            Spots = content.CounterSpots,
+            Spots = shop.Stats.Spots,
             CustomerCount = ExpectedCustomers,
-            PatienceFactor = shop.Stats.PatienceFactor * Forecast.PatienceFactor,
+            PatienceFactor = shop.Stats.PatienceFactor * Forecast.PatienceFactor * PatienceSetting,
             TipFactor = Forecast.TipFactor,
             Menu = menu.Selected,
-            RandomCustomers = content.Customers.Where(customer => customer.SpawnWeight > 0).ToArray(),
-            Regulars = content.Customers.Where(customer => customer.SpawnWeight <= 0).ToArray(),
+            RandomCustomers = Customers.Where(customer => customer.SpawnWeight > 0).ToArray(),
+            Regulars = Regulars,
+            FindRecipe = menu.Find,
+            PriceOf = menu.PriceOf,
+            Appetite = Forecast.Appetite
+        };
+
+        /// <summary>One old friend, one burger and all the time in the world.</summary>
+        private ShiftPlan CreateEpiloguePlan() => new ShiftPlan
+        {
+            DurationSeconds = 10,
+            Spots = 1,
+            CustomerCount = 1,
+            PatienceFactor = 10000,
+            Menu = menu.Selected,
+            RandomCustomers = new CustomerProfile[0],
+            Regulars = Regulars,
             FindRecipe = menu.Find,
             PriceOf = menu.PriceOf
         };
+
+        private IEnumerable<CustomerProfile> Customers => campaign.ReachedActs.SelectMany(act => act.Customers);
+        private CustomerProfile[] Regulars => Customers.Where(customer => customer.SpawnWeight <= 0).ToArray();
 
         private void EnterPhase(DayPhase phase)
         {

@@ -38,11 +38,25 @@ namespace CookingJourney.Core
     {
         public static Action<RestaurantStats> Value(double factor) => stats => stats.ValueFactor *= factor;
         public static Action<RestaurantStats> Demand(double factor) => stats => stats.DemandFactor *= factor;
-        public static Action<RestaurantStats> Unlock(string recipeId) => stats => stats.UnlockedRecipes.Add(recipeId);
-        public static Action<RestaurantStats> GriddleSlots(int count) => stats => stats.GriddleSlots = count;
-        public static Action<RestaurantStats> FlipWidth(int count) => stats => stats.FlipWidth = count;
-        public static Action<RestaurantStats> WalkSpeed(float factor) => stats => stats.WalkSpeed *= factor;
-        public static Action<RestaurantStats> MenuSlots(int count) => stats => stats.MenuSlots = count;
         public static Action<RestaurantStats> Patience(float factor) => stats => stats.PatienceFactor *= factor;
+        public static Action<RestaurantStats> Spots(int extra) => stats => stats.Spots += extra;
+        public static Action<RestaurantStats> Unlock(params string[] recipeIds) => stats => stats.UnlockedRecipes.UnionWith(recipeIds);
+        public static Action<RestaurantStats> MenuSlots(int count) => stats => stats.MenuSlots = Math.Max(stats.MenuSlots, count);
+
+        public static Action<RestaurantStats> GriddleSlots(int count) => stats => stats.GriddleSlots = Math.Max(stats.GriddleSlots, count);
+        public static Action<RestaurantStats> FlipWidth(int count) => stats => stats.FlipWidth = Math.Max(stats.FlipWidth, count);
+        public static Action<RestaurantStats> CookSpeed(float factor) => stats => stats.CookSpeed *= factor;
+        public static Action<RestaurantStats> NeverBurns() => stats => stats.NeverBurns = true;
+        public static Action<RestaurantStats> KeepsFoodFresh() => stats => stats.KeepsFoodFresh = true;
+
+        public static Action<RestaurantStats> WalkSpeed(float factor) => stats => stats.WalkSpeed *= factor;
+        public static Action<RestaurantStats> HandSize(int count) => stats => stats.HandSize = Math.Max(stats.HandSize, count);
+        public static Action<RestaurantStats> Throwing() => stats => stats.CanThrow = true;
+        public static Action<RestaurantStats> Seasoning() => stats => stats.CanSeason = true;
+        public static Action<RestaurantStats> AssemblesBurgers() => stats => stats.AssemblesBurgers = true;
+        public static Action<RestaurantStats> Tool(ToolKind tool) => stats => stats.Tools.Add(tool);
+
+        public static Action<RestaurantStats> Machine(MachineSpec machine) => stats => stats.Machines.Add(machine);
+        public static Action<RestaurantStats> MachineSpeed(float factor) => stats => stats.MachineSpeed *= factor;
     }
 }

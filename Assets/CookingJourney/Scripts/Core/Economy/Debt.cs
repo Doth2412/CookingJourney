@@ -37,6 +37,13 @@ namespace CookingJourney.Core
             Changed?.Invoke();
         }
 
+        /// <summary>A new creditor bought the next loan.</summary>
+        public void StartNew(double amount)
+        {
+            Remaining = amount;
+            Changed?.Invoke();
+        }
+
         public void Forgive(double amount) => Reduce(Math.Min(amount, Remaining));
 
         private void Reduce(double amount)
