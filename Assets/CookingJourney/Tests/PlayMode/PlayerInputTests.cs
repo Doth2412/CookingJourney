@@ -99,6 +99,75 @@ public class PlayerInputTests : KitchenFixture
         Assert.IsTrue(IsOpen("pause"));
     }
 
+    [UnityTest]
+    public IEnumerator Dropped_food_waits_on_the_floor_and_can_be_picked_up()
+    {
+        yield return ClickOn(Object.FindAnyObjectByType<OpenSign>());
+        PlayerHand hand = Object.FindAnyObjectByType<PlayerHand>();
+        // The bench and the counter are close, so there is little floor in front of the player.
+        foreach (string id in new[] { "patty", "bun", "patty" })
+        {
+            yield return ClickOn(Crate(id));
+            yield return PressDrop();
+            Assert.IsTrue(hand.IsEmpty);
+        }
+
+        DroppedFood[] dropped = Object.FindObjectsByType<DroppedFood>();
+        Assert.AreEqual(3, dropped.Length);
+        foreach (DroppedFood food in dropped)
+        {
+            Assert.Less(food.transform.position.y, 0.1f, "it lies on the floor");
+            yield return ClickOn(food);
+            Assert.IsFalse(hand.IsEmpty);
+            hand.Discard();
+        }
+        yield return null;
+        Assert.IsEmpty(Object.FindObjectsByType<DroppedFood>());
+    }
+
+    [UnityTest]
+    public IEnumerator Food_never_drops_out_of_reach([Values(0, 1, 2, 3)] int act)
+    {
+        const float steepestLook = 85;
+        yield return LoadAct(act);
+        CloseAllScreens();
+        foreach (Interactable target in Object.FindObjectsByType<Interactable>())
+        {
+            yield return AimAt(target);
+            Object.FindAnyObjectByType<PlayerHand>().Take(Food.CreateIngredient(Game.Session.Pantry.Find("bun"), Vector3.zero));
+            yield return PressDrop();
+            DroppedFood food = Object.FindObjectsByType<DroppedFood>().Single();
+            Vector3 view = food.AimPoint - Camera.main.transform.position;
+            Assert.Less(Vector3.Angle(Vector3.ProjectOnPlane(view, Vector3.up), view), steepestLook, $"dropped in front of {target.name}");
+            Assert.IsTrue(Physics.Raycast(Camera.main.transform.position, view, out RaycastHit hit, 2.8f), $"too far from {target.name}");
+            Assert.AreSame(food, hit.collider.GetComponentInParent<DroppedFood>(), $"hidden in front of {target.name}");
+            food.ResetForNewDay();
+            yield return null;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator Dropped_food_is_gone_the_next_day()
+    {
+        yield return ClickOn(Object.FindAnyObjectByType<OpenSign>());
+        yield return ClickOn(Crate("bun"));
+        yield return PressDrop();
+        Game.Session.Day.StartService();
+        Time.timeScale = 50;
+        while (Game.Session.Day.Phase != DayPhase.Management) yield return null;
+        yield return null;
+        Assert.IsEmpty(Object.FindObjectsByType<DroppedFood>());
+    }
+
+    private IEnumerator PressDrop()
+    {
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        yield return null;
+        yield return null;
+    }
+
     private static PlayerInteractor Interactor => Object.FindAnyObjectByType<PlayerInteractor>();
 
     private static IngredientCrate Crate(string id) =>

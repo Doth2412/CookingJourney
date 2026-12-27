@@ -474,7 +474,7 @@ Con bot trong `CampaignTests` chơi trọn game trong 49 / 41 / 39 ngày ở ba 
 |---|---|---|---|
 | 3 | Giữ Tab xem order | 5 phiếu gấp nhất luôn hiện bên trái | Lúc nướng thịt bạn quay lưng với khách |
 | 3 | Thứ đang nhìn có viền sáng | Tâm ngắm to lên và có dòng chữ | Tâm ngắm đủ rõ, và viền sáng tốn thêm một lượt vẽ |
-| 3 | Chỉ chuột trái, chuột phải | Thêm giữ **E** để nêm, phím **1–4** hoặc lăn chuột để đổi công cụ | Từ chặng 3 có nhiều công cụ |
+| 3 | Chỉ chuột trái, chuột phải | Thêm giữ **E** để nêm, **Q** để thả đồ xuống đất rồi nhặt lại, phím **1–4** hoặc lăn chuột để đổi công cụ | Có chỗ để tạm khi tay và thớt đều đầy. Từ chặng 3 có nhiều công cụ |
 | 3, 10 | Kê bếp bằng R | Bỏ. Bếp tự mở rộng theo chặng, chỗ cũ đứng yên | Tay nhớ chỗ, không phải học lại |
 | 4.3 | Phô mai chảy trên chảo | Phô mai là một lớp như rau | Thử nhịp cơ bản trước |
 | 4.3 | Khoai: một rổ 4 phần, nguội sau 60 giây | Mỗi chỗ chiên 1 phần, không nguội | Thử nhịp cơ bản trước |

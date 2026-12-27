@@ -13,7 +13,6 @@ public class LaterActTests : KitchenFixture
     private static PlayerInteractor Interactor => Object.FindAnyObjectByType<PlayerInteractor>();
     private static PlayerHand Hand => Object.FindAnyObjectByType<PlayerHand>();
     private static CustomerLine Line => Object.FindAnyObjectByType<CustomerLine>();
-    private FoodFactory Food => new FoodFactory(Resources.FindObjectsOfTypeAll<FoodLook>().First(), Game.Session.Content);
 
     private static void LookAt(Vector3 from, Vector3 target)
     {

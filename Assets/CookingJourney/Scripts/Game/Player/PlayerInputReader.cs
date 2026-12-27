@@ -18,6 +18,7 @@ namespace CookingJourney.Game
         public bool UseHeld => use.IsPressed();
         public bool SpecialPressed => Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
         public bool SeasonHeld => Keyboard.current != null && Keyboard.current.eKey.isPressed;
+        public bool DropPressed => Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
         public static bool CancelPressed => Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
 
         /// <summary>The number key pressed in this frame, counted from zero, or -1.</summary>

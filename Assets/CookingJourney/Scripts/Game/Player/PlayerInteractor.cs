@@ -28,6 +28,7 @@ namespace CookingJourney.Game
 
         private PlayerInputReader input;
         private ToolContext context;
+        private FoodDropper dropper;
         private Tool[] tools;
         private float seasonTime;
 
@@ -40,6 +41,8 @@ namespace CookingJourney.Game
         /// <summary>How far the sauce has been worked in, from 0 to 1.</summary>
         public float SeasonProgress => seasonTime / SeasonSeconds;
 
+        public bool CanDrop => !hand.IsEmpty;
+
         public Tool Current { get; private set; }
         public IEnumerable<Tool> OwnedTools => tools.Where(IsOwned);
 
@@ -47,6 +50,7 @@ namespace CookingJourney.Game
         {
             input = new PlayerInputReader();
             context = new ToolContext(services, hand, eye);
+            dropper = new FoodDropper(services, transform);
             tools = new Tool[] { new HandTool(context), new PattyGun(context), new SauceHose(context), new GravityGlove(context) };
             services.Session.Shop.StatsChanged += ApplyStats;
             ApplyStats();
@@ -80,6 +84,7 @@ namespace CookingJourney.Game
             if (input.UsePressed) Current.Press();
             if (input.UseHeld) Current.Hold(Time.deltaTime);
             if (input.SpecialPressed) Current.PressSpecial();
+            if (input.DropPressed && CanDrop) dropper.Drop(hand.Release());
             Season();
         }
 

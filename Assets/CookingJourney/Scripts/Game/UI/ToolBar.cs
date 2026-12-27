@@ -5,13 +5,14 @@ using UnityEngine.UIElements;
 
 namespace CookingJourney.Game
 {
-    /// <summary>One slot for each tool the player owns. It stays empty until there is something to choose.</summary>
+    /// <summary>One slot for each tool the player owns, once there is something to choose, and the keys that would do something now.</summary>
     public sealed class ToolBar
     {
         private readonly VisualElement root;
         private readonly PlayerInteractor interactor;
         private readonly IconSet icons;
         private readonly Dictionary<Tool, VisualElement> slots = new Dictionary<Tool, VisualElement>();
+        private readonly Label dropHint = UiKit.Text("Q: Thả xuống đất", "tool-hint");
         private bool showsSeasoning;
 
         public ToolBar(VisualElement root, PlayerInteractor interactor, IconSet icons)
@@ -19,12 +20,14 @@ namespace CookingJourney.Game
             this.root = root;
             this.interactor = interactor;
             this.icons = icons;
+            root.Add(dropHint);
         }
 
         public void Refresh(bool canSeason)
         {
             Tool[] owned = interactor.OwnedTools.ToArray();
             if (owned.Length != slots.Count || canSeason != showsSeasoning) Rebuild(owned, canSeason);
+            dropHint.style.display = interactor.CanDrop ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (KeyValuePair<Tool, VisualElement> slot in slots) slot.Value.EnableInClassList("tool--on", slot.Key == interactor.Current);
         }
 
@@ -37,6 +40,7 @@ namespace CookingJourney.Game
             if (owned.Length > 1)
                 foreach (VisualElement slot in slots.Values) root.Add(slot);
             if (canSeason) root.Add(UiKit.Text("Giữ E: Nêm", "tool-hint"));
+            root.Add(dropHint);
         }
 
         private VisualElement CreateSlot(Tool tool)

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using CookingJourney.Core;
 using CookingJourney.Game;
 using NUnit.Framework;
@@ -12,6 +13,7 @@ public abstract class KitchenFixture
 {
     protected MemorySaveStore Store { get; private set; }
     protected GameRoot Game { get; private set; }
+    protected FoodFactory Food => new FoodFactory(Resources.FindObjectsOfTypeAll<FoodLook>().First(), Game.Session.Content);
 
     [UnitySetUp]
     public IEnumerator LoadKitchen()
