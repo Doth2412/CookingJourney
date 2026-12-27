@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using UnityEngine.UIElements;
 
 namespace CookingJourney.Game
@@ -12,6 +13,8 @@ namespace CookingJourney.Game
             if (className != null) label.AddToClassList(className);
             return label;
         }
+
+        public static string Stars(double stars) => stars.ToString("0.0", CultureInfo.InvariantCulture);
 
         public static VisualElement Box(string className, params VisualElement[] children)
         {

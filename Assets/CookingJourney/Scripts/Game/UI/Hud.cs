@@ -12,6 +12,7 @@ namespace CookingJourney.Game
         private const int PopupMilliseconds = 1200;
         private const long SubtitleMilliseconds = 5000;
         private const long BumpMilliseconds = 150;
+        private const long FlashMilliseconds = 700;
         private const string RegularId = "mr-bay";
 
         private readonly GameSession session;
@@ -26,6 +27,7 @@ namespace CookingJourney.Game
         private readonly VisualElement seasoningFill;
         private readonly Label money;
         private readonly Label debt;
+        private readonly Label rating;
         private readonly Label streak;
         private readonly Label clock;
         private readonly Label objective;
@@ -37,8 +39,10 @@ namespace CookingJourney.Game
         private readonly Label fps;
         private readonly Label subtitle;
         private IVisualElementScheduledItem subtitleEnd;
+        private IVisualElementScheduledItem ratingFlashEnd;
         private float nextTextTime;
         private int shownStreak;
+        private double shownStars;
 
         public Hud(VisualElement root, GameServices services, IconSet icons, CustomerLine line, PlayerInteractor interactor,
             Camera camera, GameSettings settings)
@@ -54,6 +58,7 @@ namespace CookingJourney.Game
             seasoningFill = root.Q("seasoning-fill");
             money = root.Q<Label>("money");
             debt = root.Q<Label>("debt");
+            rating = root.Q<Label>("rating");
             streak = root.Q<Label>("streak");
             clock = root.Q<Label>("clock");
             objective = root.Q<Label>("objective");
@@ -65,6 +70,9 @@ namespace CookingJourney.Game
             fps = root.Q<Label>("fps");
             subtitle = root.Q<Label>("subtitle");
             line.Served += OnServed;
+            line.PricesRefused += head => ShowPopup("Đắt quá!", head, "popup--complaint");
+            shownStars = session.Reputation.Stars;
+            session.Reputation.Changed += FlashRating;
             streakBadge.visible = false;
             Write(subtitle, "");
         }
@@ -87,14 +95,29 @@ namespace CookingJourney.Game
             nextTextTime = Time.unscaledTime + TextSeconds;
             bool hasDebt = !session.Campaign.IsEpilogue;
             money.parent.visible = hasDebt;
+            rating.parent.visible = hasDebt;
             debtBar.visible = hasDebt;
             clock.visible = hasDebt;
             money.text = MoneyFormat.Format(session.Wallet.Balance);
+            rating.text = UiKit.Stars(session.Reputation.Stars);
             debt.text = $"Nợ {MoneyFormat.Format(session.Debt.Remaining)}";
             debtFill.style.width = Length.Percent((float)session.Campaign.PaidShare * 100);
             tools.Refresh(session.Shop.Stats.CanSeason);
             fps.text = settings.IsFrameRateShown ? frameRate.Text : "";
             RefreshDay(session.Day);
+        }
+
+        /// <summary>Green for a good review, red for a bad one.</summary>
+        private void FlashRating()
+        {
+            double stars = session.Reputation.Stars;
+            string mood = stars < shownStars ? "rating--down" : "rating--up";
+            shownStars = stars;
+            rating.parent.RemoveFromClassList("rating--down");
+            rating.parent.RemoveFromClassList("rating--up");
+            rating.parent.AddToClassList(mood);
+            ratingFlashEnd?.Pause();
+            ratingFlashEnd = rating.schedule.Execute(() => rating.parent.RemoveFromClassList(mood)).StartingIn(FlashMilliseconds);
         }
 
         public void ShowSubtitle(string text)
@@ -151,7 +174,7 @@ namespace CookingJourney.Game
                 case DayPhase.Prep: return $"{session.Campaign.Act.Tutorial}\nRung chuông khi sẵn sàng.";
                 default:
                     if (!day.Machines.HasPower) return "Cúp điện! Máy móc nghỉ";
-                    return day.Shift.IsAcceptingCustomers ? "" : "Khách cuối rồi, phục vụ nốt!";
+                    return day.Shift.IsAcceptingCustomers ? "" : "Hết giờ rồi, phục vụ nốt khách trong quán!";
             }
         }
 
@@ -171,13 +194,20 @@ namespace CookingJourney.Game
 
         private void ShowEarnings(CustomerAvatar customer, Sale sale, FoodGrade grade)
         {
-            if (camera.WorldToViewportPoint(customer.BubblePosition).z <= 0) return;
             string praise = grade == FoodGrade.Perfect ? "Hoàn hảo! " : "";
-            var popup = new Label($"{praise}+{MoneyFormat.Format(sale.Total)}") { pickingMode = PickingMode.Ignore };
+            Label popup = ShowPopup($"{praise}+{MoneyFormat.Format(sale.Total)}", customer.BubblePosition, null);
+            popup?.EnableInClassList("popup--perfect", grade == FoodGrade.Perfect);
+            popup?.EnableInClassList("popup--machine", customer.Order.IsClaimedByMachine);
+        }
+
+        /// <summary>Words that float up and fade. Returns null when the place is behind the camera.</summary>
+        private Label ShowPopup(string text, Vector3 position, string className)
+        {
+            if (camera.WorldToViewportPoint(position).z <= 0) return null;
+            var popup = new Label(text) { pickingMode = PickingMode.Ignore };
             popup.AddToClassList("popup");
-            popup.EnableInClassList("popup--perfect", grade == FoodGrade.Perfect);
-            popup.EnableInClassList("popup--machine", customer.Order.IsClaimedByMachine);
-            Vector2 start = RuntimePanelUtils.CameraTransformWorldToPanel(popups.panel, customer.BubblePosition, camera);
+            if (className != null) popup.AddToClassList(className);
+            Vector2 start = RuntimePanelUtils.CameraTransformWorldToPanel(popups.panel, position, camera);
             popup.style.left = start.x;
             popups.Add(popup);
             popup.experimental.animation.Start(0f, 1f, PopupMilliseconds, (element, progress) =>
@@ -185,6 +215,7 @@ namespace CookingJourney.Game
                 element.style.top = start.y - 90 * progress;
                 element.style.opacity = 1 - progress * progress;
             }).OnCompleted(popup.RemoveFromHierarchy);
+            return popup;
         }
     }
 }

@@ -26,8 +26,8 @@ public class ShiftTests : KitchenFixture
         }
 
         DayLedger day = Game.Session.Day.Yesterday;
-        Assert.AreEqual(9, day.Served, "served");
-        Assert.AreEqual(9, day.Perfect, "perfect");
+        Assert.Greater(day.Served, 9, "served");
+        Assert.AreEqual(day.Served, day.Perfect, "perfect");
         Assert.AreEqual(0, day.Lost, "lost");
         Assert.Greater(Game.Session.Wallet.Balance, moneyBefore + 30);
         Assert.AreEqual(2, Store.Data.Day, "the new day is saved");
@@ -35,6 +35,27 @@ public class ShiftTests : KitchenFixture
         Assert.AreEqual(0, Time.timeScale, "time stops while managing");
         yield return null;
         Assert.IsEmpty(Object.FindObjectsByType<IngredientItem>(), "leftovers are cleared");
+    }
+
+    [UnityTest]
+    public IEnumerator High_prices_send_people_away_and_cost_stars()
+    {
+        Game.Session.Menu.SetTier(Game.Session.Menu.Tiers.Count - 1);
+        int complaints = 0;
+        Object.FindAnyObjectByType<CustomerLine>().PricesRefused += head => complaints++;
+        Game.Session.Day.OpenKitchen();
+        Game.Session.Day.StartService();
+        CloseAllScreens();
+        Time.timeScale = Speed;
+        float giveUpAt = Time.realtimeSinceStartup + 20;
+        while (complaints == 0 && Time.realtimeSinceStartup < giveUpAt) yield return null;
+
+        Assert.Greater(complaints, 0, "someone reads the prices out loud");
+        PriceGrumbler grumbler = Object.FindAnyObjectByType<PriceGrumbler>();
+        Assert.IsNotNull(grumbler, "they can be seen");
+        Assert.Less(Game.Session.Reputation.Stars, Reputation.StartingStars);
+        while (grumbler != null && Time.realtimeSinceStartup < giveUpAt) yield return null;
+        Assert.IsTrue(grumbler == null, "they walk out again");
     }
 
     [UnityTest]

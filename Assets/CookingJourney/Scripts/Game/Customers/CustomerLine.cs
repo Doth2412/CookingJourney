@@ -23,6 +23,9 @@ namespace CookingJourney.Game
 
         public event Action<CustomerAvatar, Sale, FoodGrade> Served;
 
+        /// <summary>Someone complains about the prices, with their head at this place.</summary>
+        public event Action<Vector3> PricesRefused;
+
         public void Construct(GameServices gameServices, RestaurantLayout layout)
         {
             restaurant = layout;
@@ -41,13 +44,14 @@ namespace CookingJourney.Game
             shift.OrderServed += Thank;
             shift.DishRefused += Refuse;
             shift.CustomerLeft += Lose;
+            shift.CustomerPutOff += PutOff;
         }
 
         private void Welcome(CustomerOrder order)
         {
             CustomerAvatar avatar = Instantiate(avatarPrefab, Door.position, Door.rotation, transform);
             avatar.Construct(services);
-            avatar.Enter(order, looks.First(look => look.customerId == order.Customer.Id), restaurant.SpotOf(order.Spot));
+            avatar.Enter(order, LookOf(order.Customer), restaurant.SpotOf(order.Spot));
             avatars.Add(order, avatar);
             services.Audio.Play(Sound.Door, Door.position);
             services.Audio.Greet(order.Customer.Id, Door.position);
@@ -75,6 +79,30 @@ namespace CookingJourney.Game
             services.Audio.Complain(order.Customer.Id, avatars[order].transform.position);
             SendAway(order, isHappy: false);
         }
+
+        private void PutOff(CustomerProfile customer)
+        {
+            var grumbler = new GameObject("Price grumbler").AddComponent<PriceGrumbler>();
+            grumbler.transform.SetParent(transform);
+            grumbler.transform.SetPositionAndRotation(Door.position, Door.rotation);
+            grumbler.Enter(LookOf(customer), PlaceToReadPrices(), () =>
+            {
+                services.Audio.Complain(customer.Id, grumbler.transform.position);
+                PricesRefused?.Invoke(grumbler.HeadPosition);
+            });
+        }
+
+        /// <summary>Partway to a seat, so that they never stand where someone is eating.</summary>
+        private Vector3 PlaceToReadPrices()
+        {
+            const float shareOfWay = 0.6f;
+            Vector3 spot = restaurant.SpotOf(UnityEngine.Random.Range(0, services.Session.Shop.Stats.Spots)).position;
+            Vector3 place = Vector3.Lerp(Door.position, spot, shareOfWay);
+            place.y = Door.position.y;
+            return place;
+        }
+
+        private CustomerLook LookOf(CustomerProfile customer) => looks.First(look => look.customerId == customer.Id);
 
         private void SendAway(CustomerOrder order, bool isHappy)
         {

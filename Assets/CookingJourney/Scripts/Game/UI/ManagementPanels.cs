@@ -50,7 +50,14 @@ namespace CookingJourney.Game
             VisualElement profit = UiKit.Row("Lãi", MoneyFormat.Format(ledger.Profit), "total");
             profit[1].AddToClassList(ledger.Profit >= 0 ? "gain" : "loss");
             parent.Add(profit);
-            if (ledger.Lost > 0) parent.Add(UiKit.Text($"{ledger.Lost} khách bỏ về", "loss"));
+            if (ledger.Reviews > 0) parent.Add(UiKit.Row("Khách chấm", $"{UiKit.Stars(ledger.AverageStars)} sao"));
+            string[] losses =
+            {
+                ledger.PutOff > 0 ? $"{ledger.PutOff} chê đắt" : null,
+                ledger.Lost > 0 ? $"{ledger.Lost} hết chỗ, đợi lâu" : null
+            };
+            string lost = string.Join(", ", losses.Where(loss => loss != null));
+            if (lost != "") parent.Add(UiKit.Text($"Bỏ về: {lost}", "loss"));
         }
     }
 
@@ -62,7 +69,7 @@ namespace CookingJourney.Game
         {
             parent.Add(UiKit.Text(Session.Day.Forecast.Headline));
             parent.Add(UiKit.Text(Session.Day.Forecast.Effect, "muted"));
-            parent.Add(UiKit.Text($"Dự kiến {Session.Day.ExpectedCustomers} khách", "muted"));
+            parent.Add(UiKit.Text($"Khoảng {Session.Day.ExpectedCustomers} khách, nấu nhanh thì hơn", "muted"));
         }
     }
 
@@ -136,7 +143,14 @@ namespace CookingJourney.Game
                 tiers.Add(UiKit.Choice(menu.Tiers[i].Name, i == menu.TierIndex, () => menu.SetTier(index)));
             }
             parent.Add(tiers);
-            parent.Add(UiKit.Text("Giá cao thì ít khách, giá rẻ thì đông.", "muted"));
+            parent.Add(UiKit.Text(DescribePrices(), "muted"));
+        }
+
+        private string DescribePrices()
+        {
+            double walkOut = Session.Day.WalkOutChance;
+            string complaints = walkOut > 0 ? $"Cứ 100 khách thì {walkOut * 100:0} người chê đắt, bỏ về." : "Không ai chê đắt.";
+            return $"{complaints} Bị chê thì tụt sao. Ít sao thì vắng khách và khách khó tính hơn.";
         }
 
         /// <summary>The name shows up in the line above while the mouse is on the dish.</summary>

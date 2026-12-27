@@ -6,8 +6,6 @@ namespace CookingJourney.Game
     /// <summary>One customer in the restaurant: walks in, waits, takes food and walks out.</summary>
     public sealed class CustomerAvatar : Interactable
     {
-        private const float MinWalkSpeed = 2.6f;
-        private const float MaxWalkSeconds = 4f;
         private const float HoverHeight = 2.3f;
 
         [SerializeField] private Transform bubbleAnchor;
@@ -15,9 +13,8 @@ namespace CookingJourney.Game
 
         private CustomerBody body;
         private FanCrowd fans;
-        private Vector3 destination;
+        private Walker walker;
         private Quaternion restRotation;
-        private float walkSpeed;
         private bool isLeaving;
         private bool isHappy;
 
@@ -32,14 +29,15 @@ namespace CookingJourney.Game
             fans = new FanCrowd(fanModel, transform, order.FansLeft);
             bubbleAnchor.localPosition = Vector3.up * look.bubbleHeight;
             restRotation = spot.rotation;
-            GoTo(spot.position + (order.Customer.Floats ? Vector3.up * HoverHeight : Vector3.zero));
+            walker = new Walker(transform);
+            walker.GoTo(spot.position + (order.Customer.Floats ? Vector3.up * HoverHeight : Vector3.zero));
         }
 
         public void Leave(Vector3 door, bool happy)
         {
             isLeaving = true;
             isHappy = happy;
-            GoTo(door);
+            walker.GoTo(door);
         }
 
         public void ShowRefusal() => body.Refuse();
@@ -90,23 +88,10 @@ namespace CookingJourney.Game
             Services.Audio.Play(Sound.Chase, position);
         }
 
-        private void GoTo(Vector3 point)
-        {
-            destination = point;
-            walkSpeed = Mathf.Max(MinWalkSpeed, Vector3.Distance(transform.position, point) / MaxWalkSeconds);
-        }
-
         private void Update()
         {
             fans.Jump();
-            Vector3 path = destination - transform.position;
-            if (path.magnitude > 0.05f)
-            {
-                transform.position = Vector3.MoveTowards(transform.position, destination, walkSpeed * Time.deltaTime);
-                path.y = 0;
-                if (path.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(path);
-                body.Walk(isHappy);
-            }
+            if (walker.Step()) body.Walk(isHappy);
             else if (isLeaving) Destroy(gameObject);
             else
             {

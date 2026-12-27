@@ -9,6 +9,7 @@ namespace CookingJourney.Game
         private readonly GameSession session;
         private readonly Label title;
         private readonly Label money;
+        private readonly Label rating;
         private readonly ManagementPanel[] panels;
 
         public ManagementScreen(VisualElement root, GameSession session, IconSet icons) : base(root)
@@ -16,6 +17,7 @@ namespace CookingJourney.Game
             this.session = session;
             title = Root.Q<Label>("management-title");
             money = Root.Q<Label>("management-money");
+            rating = Root.Q<Label>("management-rating");
             panels = new ManagementPanel[]
             {
                 new LedgerPanel(Root.Q("ledger"), session),
@@ -45,6 +47,7 @@ namespace CookingJourney.Game
         {
             title.text = $"{session.Campaign.Describe()}   |   Ngày {session.Day.Day}";
             money.text = MoneyFormat.Format(session.Wallet.Balance);
+            rating.text = UiKit.Stars(session.Reputation.Stars);
             foreach (ManagementPanel panel in panels) panel.Refresh();
         }
     }

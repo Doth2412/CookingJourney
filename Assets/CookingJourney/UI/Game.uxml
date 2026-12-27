@@ -4,9 +4,15 @@
         <ui:VisualElement name="bubbles" class="screen" picking-mode="Ignore" />
         <ui:VisualElement name="popups" class="screen" picking-mode="Ignore" />
         <ui:VisualElement name="status" picking-mode="Ignore">
-            <ui:VisualElement class="pill money-pill" picking-mode="Ignore">
-                <ui:VisualElement class="icon icon--coin" picking-mode="Ignore" />
-                <ui:Label name="money" picking-mode="Ignore" />
+            <ui:VisualElement class="pills" picking-mode="Ignore">
+                <ui:VisualElement class="pill money-pill" picking-mode="Ignore">
+                    <ui:VisualElement class="icon icon--coin" picking-mode="Ignore" />
+                    <ui:Label name="money" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="pill rating" picking-mode="Ignore">
+                    <ui:VisualElement class="icon icon--star" picking-mode="Ignore" />
+                    <ui:Label name="rating" class="rating__stars" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="debt-bar" picking-mode="Ignore">
                 <ui:VisualElement name="debt-fill" picking-mode="Ignore" />
@@ -55,6 +61,10 @@
                 <ui:VisualElement class="pill money-pill">
                     <ui:VisualElement class="icon icon--coin" />
                     <ui:Label name="management-money" />
+                </ui:VisualElement>
+                <ui:VisualElement class="pill rating">
+                    <ui:VisualElement class="icon icon--star" />
+                    <ui:Label name="management-rating" class="rating__stars" />
                 </ui:VisualElement>
                 <ui:Button name="management-close" text="Ra bếp  (Esc)" class="go" />
             </ui:VisualElement>
