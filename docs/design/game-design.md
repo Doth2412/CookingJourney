@@ -43,7 +43,7 @@ COOK & PREP (khoảng 4–5 phút)
 ```
 
 - Hai giai đoạn tách hẳn nhau. Lúc phục vụ không mua nâng cấp, lúc quản lý không có khách.
-- Hết 4 phút thì ngừng nhận khách mới. Khách đang xếp hàng vẫn được phục vụ.
+- Quán luôn mở đủ 4 phút. Không ai biết trước hôm nay có bao nhiêu khách. Hết giờ thì ngừng nhận khách mới, khách đang ở trong quán vẫn được phục vụ.
 - Game tự lưu mỗi khi đóng cửa. Thoát giữa ca thì chơi lại từ đầu ca đó.
 
 ### Cả game
@@ -139,11 +139,12 @@ Nhờ quy tắc này, cốt truyện (công thức), tự động hóa và tay n
 ## 5. Khách
 
 ### 5.1 Một lượt khách
-Vào quán → xếp hàng (tối đa 4 người) → tới quầy và gọi món → chờ → nhận món, đặt tiền lên quầy → ra về.
+Vào quán → nhìn giá, thấy đắt quá thì chê rồi đi ra → xếp hàng (tối đa 4 người) → tới quầy và gọi món → chờ → nhận món, đặt tiền lên quầy → ra về.
 
 - Kiên nhẫn **60 giây**, bắt đầu tính từ lúc gọi món. Đang xếp hàng thì kiên nhẫn giảm chậm bằng một phần ba.
 - Kiên nhẫn thể hiện qua dáng người: đứng yên → nhịp chân → khoanh tay → đỏ mặt. Bong bóng order đổi màu theo.
 - Giới hạn 4 người là cho **một quầy**. Chặng 2 có bàn ngồi, chặng 3 có nhiều quầy, chặng 4 có nhiều cổng. Lượng khách thiết kế luôn phải lọt qua được số chỗ này.
+- Khách ra vào suốt giờ mở cửa, có hai lúc đông là trưa và tối. Quán vắng dưới 2 khách thì khách kế tới sớm hơn, nên nấu nhanh thì bán được nhiều hơn.
 - Hàng đầy thì khách mới không vào. Mất khách, nhưng không mất chuỗi.
 - Tiền nằm trên quầy, bấm để nhặt. Quên nhặt thì cuối ca tự cộng, nên không bao giờ mất.
 
@@ -185,15 +186,30 @@ Tất cả diễn ra trong quán, không nhảy sang màn hình riêng.
 ### 6.2 Giá: cái van điều tiết
 Một nút 5 nấc cho cả quán, không đặt riêng từng món **[Đề xuất]**.
 
-| Nấc | Giá | Lượng khách | Hợp khi |
-|---|---|---|---|
-| Xả kho | ×0,6 | ×2,6 | Máy chạy dư rất nhiều |
-| Rẻ | ×0,8 | ×1,5 | Vừa nâng bếp, đang rảnh tay |
-| Thường | ×1 | ×1 | Cân bằng |
-| Đắt | ×1,3 | ×0,65 | Hơi quá tải |
-| Chém | ×1,6 | ×0,4 | Khách đông gấp đôi sức nấu |
+| Nấc | Giá | Lượng khách | Khách chê đắt, ở 3 sao | Hợp khi |
+|---|---|---|---|---|
+| Xả kho | ×0,6 | ×2,4 | 0% | Muốn quán thật đông, chấp nhận lời ít |
+| Rẻ | ×0,8 | ×1,5 | 0% | Kéo sao lên, hoặc bếp đang rảnh |
+| Thường | ×1 | ×1 | 5% | Giữ sao cao |
+| Đắt | ×1,3 | ×1 | 50% | Đang nhiều sao, hoặc khách đông hơn sức nấu |
+| Chém | ×1,6 | ×1 | 75% | Ngày lương về, hoặc đổi sao lấy tiền một hai ngày |
 
-Tính thử với nguyên liệu bằng 25% giá gốc: tỉ lệ giữa sức nấu và lượng khách quyết định nấc tốt nhất, và **cả năm nấc đều có lúc là tốt nhất**. Mỗi lần nâng cấp làm tỉ lệ này đổi, nên người chơi có lý do chỉnh lại giá.
+Khách chê đắt thì vào quán, lắc đầu, nói "Đắt quá!" rồi đi ra. Ông Bảy không bao giờ chê.
+
+**Số sao của quán** đi từ 1 đến 5, bắt đầu ở 3, và được lưu lại. Mỗi khách để lại một đánh giá:
+
+| Chuyện xảy ra | Khách chấm |
+|---|---|
+| Chê đắt bỏ về, hoặc đợi lâu quá bỏ về | 1 sao |
+| Món Hoàn hảo / Được / Quá tay, giá Thường | 5 / 4 / 2 sao |
+| Cùng món đó, giá Đắt / Chém | Bớt 1,5 / 3 sao |
+| Cùng món đó, giá Rẻ | Thêm 1 sao |
+
+- Một ngày bình thường kéo số sao đi được nửa đường tới điểm trung bình của ngày đó.
+- Thêm một sao thì khách đông gấp rưỡi, và ít người chê đắt hơn 30%. Mất một sao thì ngược lại.
+- Hết chỗ nên khách không vào được thì không mất sao.
+
+Vì vậy số sao là thứ **để dành rồi đem tiêu**: bán giá thường để lên sao, tăng giá lúc nhiều sao, rồi hạ xuống trước khi quán vắng. Con bot để "Chém" suốt luôn lời ít hơn để "Thường" suốt, ở cả bốn chặng. Chém một ngày lúc 5 sao thì lời hơn. Để "Đắt" suốt chỉ có lợi ở chặng 1–2, khi khách đông hơn sức nấu.
 
 ### 6.3 Nguyên liệu
 - Chi phí khoảng 25% giá gốc của món.
@@ -208,7 +224,7 @@ Mỗi tối, TV trong quán báo một tin. Tin này làm menu và giá không c
 |---|---|
 | Xe buýt du lịch ghé phố | Khách +60%, đi theo đoàn |
 | Ngày ăn kiêng | Món có rau bán gấp đôi, món chiên giảm nửa |
-| Lương về | Khách không để ý giá, nấc Đắt không mất khách |
+| Lương về | Không ai chê đắt, giá nào cũng mua |
 | Mưa lớn | Khách −30%, kiên nhẫn +50% |
 | Bò tăng giá | Thịt đắt gấp đôi |
 | Thanh tra ghé quán | Món Hoàn hảo tip gấp đôi, món hỏng bị phạt |
@@ -416,7 +432,7 @@ Chỉnh FOV, độ nhạy, tắt rung lắc camera, bật vòng báo chín, màu
 
 ## 14. Không làm
 
-Mobile, nhiều người chơi, VR, nhiều chi nhánh, thời tiết thật, trang trí tự do, hệ thống danh tiếng, tâm trạng nhân viên, cây hội thoại, giá riêng từng món, vệ sinh an toàn thực phẩm.
+Mobile, nhiều người chơi, VR, nhiều chi nhánh, thời tiết thật, trang trí tự do, tâm trạng nhân viên, cây hội thoại, giá riêng từng món, vệ sinh an toàn thực phẩm.
 
 Muốn thêm một thứ vào game thì phải bỏ một thứ khác ra.
 
@@ -466,7 +482,7 @@ Cả bốn chặng, kết thúc và chế độ vô tận đã có, chạy trong
 | 4 | $15 tỷ |
 | Vô tận | Gấp 5 mỗi chủ nợ |
 
-Con bot trong `CampaignTests` chơi trọn game trong 49 / 41 / 39 ngày ở ba mức tay nghề 0,7 / 1,0 / 1,4. Nợ và giá nâng cấp ở chặng 2–4 cao hơn mục 7 vì với số cũ bot xong trong 27 ngày. Ở chặng 3–4, đứng yên cả ca kiếm được 30–60% so với khi chơi. Bot chỉ kiểm tra nhịp, **không** chứng minh game vui.
+Con bot trong `CampaignTests` chơi trọn game trong khoảng 49 / 38 / 32 ngày ở ba mức tay nghề 0,7 / 1,0 / 1,4. Nợ và giá nâng cấp ở chặng 2–4 cao hơn mục 7 vì với số cũ bot xong trong 27 ngày. Ở chặng 3–4, đứng yên cả ca kiếm được khoảng một phần tư so với khi chơi. Bot chỉ kiểm tra nhịp, **không** chứng minh game vui.
 
 ### Khác tài liệu
 
@@ -480,9 +496,9 @@ Con bot trong `CampaignTests` chơi trọn game trong 49 / 41 / 39 ngày ở ba 
 | 4.3 | Khoai: một rổ 4 phần, nguội sau 60 giây | Mỗi chỗ chiên 1 phần, không nguội | Thử nhịp cơ bản trước |
 | 4.3 | Giữ chuột rót nước | Bấm để rót, tự chảy, bấm để lấy khi vừa đầy | Dùng chung luật chín với bếp |
 | 5.1 | Xếp hàng rồi mới gọi món | Khách tới chỗ trống là gọi món ngay | Thấy hết order để tự sắp thứ tự nấu |
-| 2, 5.1 | Khách tới rải đều trong 4 phút | Quán vắng dưới 2 khách thì khách kế tới sau 4 giây. Hết khách thì đóng cửa luôn | Nấu nhanh không phải đứng chờ |
 | 5.1 | Bấm nhặt tiền | Tiền tự vào ví, có số bay lên | Bớt một việc vặt |
 | 5.1 | Kiên nhẫn qua dáng người | Dáng người, kèm thanh kiên nhẫn và màu viền phiếu | Lúc quay lưng nướng thịt vẫn biết |
+| 6.2 | Giá cao chỉ làm ít khách tới | Khách chê đắt bỏ về và quán tụt sao | Trước đây mỗi ngày có số khách cố định, và giá cao không mất gì về sau |
 | 6 | Menu và giá ở bảng phấn | Mọi thứ ở máy tính | Một chỗ, đỡ chạy |
 | 6.3 | Giao gấp sau 10 giây | Có ngay, giá gấp ba | Đỡ phải chờ |
 | 6.4 | Bò tăng giá, thanh tra phạt món hỏng | Mọi nguyên liệu tăng giá, thanh tra không phạt | Gọn luật |

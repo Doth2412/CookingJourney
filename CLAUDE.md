@@ -19,6 +19,7 @@ Dependencies only go up this table: Editor → Game → Core.
 - The scene holds only what every act shares: player, customers, light, sound and UI. `RestaurantLayout` puts the restaurant together at run time from the prefabs listed in `Data/RestaurantPlan.asset`.
 - Each act has two prefabs in `Prefabs/Acts`. `ActN_Room` is the building, with its door, light and title picture (`ActRoom`), and the next act removes it. `ActN_Additions` is what the act adds to the kitchen for good.
 - Both have a `RestaurantPart` on the root, which lists the griddles, machines, customer spots, and the children that need a dish, an upgrade or enough spots.
+- `CustomerFlow` decides who comes and when. `Reputation` holds the stars: prices and dishes move them, and they decide how many people come and how many mind the prices.
 - Rules raise events (`Changed`, `PhaseChanged`, `OrderPlaced`). Views listen. Rules never call views.
 
 ## How to add things
