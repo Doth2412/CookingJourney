@@ -22,7 +22,7 @@ namespace CookingJourney.Core
                 "Tái bút: đã có người cắm trại trước quán bạn. Họ nói họ ngửi thấy tương lai."),
             Effects = new[]
             {
-                Effects.Value(10), Effects.Demand(1.2), Effects.Spots(6), Effects.GriddleSlots(8),
+                Effects.Value(10), Effects.Spots(6), Effects.GriddleSlots(8),
                 Effects.Throwing(), Effects.Seasoning()
             },
             Ingredients = new[]

@@ -17,6 +17,8 @@ namespace CookingJourney.Core
         public string StartingRecipeId { get; set; }
         public int StartingTier { get; set; }
         public double BasePrice { get; set; }
+
+        /// <summary>People who come on a normal day to a three-star restaurant without upgrades.</summary>
         public double BaseCustomers { get; set; }
         public double StartingMoney { get; set; }
         public float ServiceSeconds { get; set; }
@@ -38,6 +40,7 @@ namespace CookingJourney.Core
             Debt = Acts[0].Debt,
             Forecast = Forecasts[0].Id,
             PriceTier = StartingTier,
+            Rating = Reputation.StartingStars,
             Upgrades = new string[0],
             Menu = new[] { StartingRecipeId },
             Stock = StartingStock.Select(entry => new StockItem { Id = entry.Key, Count = entry.Value }).ToArray()

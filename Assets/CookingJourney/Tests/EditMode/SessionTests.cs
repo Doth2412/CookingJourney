@@ -40,7 +40,7 @@ public class SessionTests
         PlayDay(session, 0.8f);
         Assert.AreEqual(2, session.Day.Day);
         Assert.AreEqual(DayPhase.Management, session.Day.Phase);
-        Assert.AreEqual(9, session.Day.Yesterday.Served);
+        Assert.GreaterOrEqual(session.Day.Yesterday.Served, 8);
         Assert.Greater(session.Wallet.Balance, 40);
     }
 
@@ -50,7 +50,8 @@ public class SessionTests
         GameSession session = NewSession(money: 0);
         PlayDay(session, -1);
         Assert.AreEqual(0, session.Day.Yesterday.Served);
-        Assert.AreEqual(9, session.Day.Yesterday.Lost);
+        Assert.GreaterOrEqual(session.Day.Yesterday.Lost, 5);
+        Assert.Less(session.Reputation.Stars, Reputation.StartingStars);
         Assert.AreEqual(805, session.Debt.Remaining, 1e-6);
         PlayDay(session, 0.8f);
         Assert.AreEqual(3, session.Day.Day);
@@ -134,10 +135,13 @@ public class SessionTests
         GameSession session = NewSession(money: 1000);
         session.Shop.TryBuy(session.Shop.NextIn(UpgradeBranch.Menu));
         session.Menu.SetTier(3);
+        PlayDay(session, 0.8f);
         var loaded = new GameSession(session.Content, session.Capture(), new Random(1));
         Assert.AreEqual(session.Wallet.Balance, loaded.Wallet.Balance, 1e-6);
         Assert.AreEqual(2, loaded.Menu.Selected.Count);
         Assert.AreEqual(3, loaded.Menu.TierIndex);
+        Assert.AreEqual(session.Reputation.Stars, loaded.Reputation.Stars, 1e-6);
+        Assert.AreEqual(session.Day.RestockPlan, loaded.Day.RestockPlan);
         Assert.AreEqual(session.Shop.Stats.ValueFactor, loaded.Shop.Stats.ValueFactor, 1e-6);
     }
 }

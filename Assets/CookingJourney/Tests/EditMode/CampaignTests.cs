@@ -48,12 +48,12 @@ public class CampaignTests
 
     [TestCase(2)]
     [TestCase(3)]
-    public void Machines_alone_earn_about_half_as_much_as_a_player(int act)
+    public void Machines_alone_earn_a_quarter_of_what_a_player_earns(int act)
     {
         double idle = ProfitOf(NewSession(act, 1e12, ownsEverything: true), isIdle: true);
         double active = ProfitOf(NewSession(act, 1e12, ownsEverything: true), isIdle: false);
         TestContext.WriteLine($"idle {idle / active:P0}");
-        Assert.That(idle / active, Is.InRange(0.3, 0.6));
+        Assert.That(idle / active, Is.InRange(0.15, 0.4));
     }
 
     private static double ProfitOf(GameSession session, bool isIdle)

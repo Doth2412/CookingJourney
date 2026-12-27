@@ -2,18 +2,22 @@ using System;
 
 namespace CookingJourney.Core
 {
-    /// <summary>One notch of the price dial: a higher price brings fewer customers.</summary>
+    /// <summary>One notch of the price dial. Low prices draw a crowd, high ones scare people off at the door.</summary>
     public sealed class PriceTier
     {
         public string Name { get; }
         public double PriceFactor { get; }
         public double DemandFactor { get; }
 
-        public PriceTier(string name, double priceFactor, double demandFactor)
+        /// <summary>The share of people who leave when they see the prices of a three-star restaurant.</summary>
+        public double WalkOutChance { get; }
+
+        public PriceTier(string name, double priceFactor, double demandFactor, double walkOutChance)
         {
             Name = name;
             PriceFactor = priceFactor;
             DemandFactor = demandFactor;
+            WalkOutChance = walkOutChance;
         }
     }
 

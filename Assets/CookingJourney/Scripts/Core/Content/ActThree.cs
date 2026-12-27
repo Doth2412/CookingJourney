@@ -20,7 +20,7 @@ namespace CookingJourney.Core
                 "Chính phủ hiện giữ khoản nợ của bạn, nay là $90M. Chúng tôi đã xây thêm một tầng cho quán vì lý do an ninh.\n\n" +
                 "Chúng tôi cũng cần hỏi vì sao khách của bạn lơ lửng vài giây sau khi ăn. Bạn không cần trả lời. " +
                 "Chúng tôi chỉ muốn bạn biết là chúng tôi có hỏi."),
-            Effects = new[] { Effects.Value(10), Effects.Demand(1.2), Effects.Spots(8), Effects.GriddleSlots(16), Effects.MenuSlots(4) },
+            Effects = new[] { Effects.Value(10), Effects.Spots(8), Effects.GriddleSlots(16), Effects.MenuSlots(4) },
             Ingredients = new[]
             {
                 new Ingredient("glow", "Sốt phát sáng", 0.5),

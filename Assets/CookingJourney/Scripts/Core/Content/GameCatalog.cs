@@ -25,22 +25,22 @@ namespace CookingJourney.Core
                 StartingRecipeId = "classic",
                 StartingTier = 2,
                 BasePrice = 5,
-                BaseCustomers = 9,
+                BaseCustomers = 11,
                 StartingMoney = 15,
                 ServiceSeconds = 240,
                 QuietDays = 3,
                 PatienceOfCreditor = 12,
-                StartingStock = new Dictionary<string, int> { ["bun"] = 24, ["patty"] = 12 }
+                StartingStock = new Dictionary<string, int> { ["bun"] = 36, ["patty"] = 18 }
             };
         }
 
         private static PriceTier[] CreatePriceTiers() => new[]
         {
-            new PriceTier("Xả kho", 0.6, 2.6),
-            new PriceTier("Rẻ", 0.8, 1.5),
-            new PriceTier("Thường", 1, 1),
-            new PriceTier("Đắt", 1.3, 0.65),
-            new PriceTier("Chém", 1.6, 0.4)
+            new PriceTier("Xả kho", 0.6, 2.4, 0),
+            new PriceTier("Rẻ", 0.8, 1.5, 0),
+            new PriceTier("Thường", 1, 1, 0.05),
+            new PriceTier("Đắt", 1.3, 1, 0.5),
+            new PriceTier("Chém", 1.6, 1, 0.75)
         };
 
         private static Forecast[] CreateForecasts() => new[]
@@ -48,7 +48,7 @@ namespace CookingJourney.Core
             new Forecast("quiet", "Không có gì lạ", "Một ngày bình thường"),
             new Forecast("bus", "Xe buýt du lịch ghé phố", "Khách +60%", demandFactor: 1.6),
             new Forecast("diet", "Ngày ăn kiêng", "Món có rau bán gấp đôi, món chiên giảm nửa", appetite: DietAppetite),
-            new Forecast("payday", "Lương về", "Giá cao không làm mất khách", ignoresHighPrices: true),
+            new Forecast("payday", "Lương về", "Không ai chê đắt, giá nào cũng mua", ignoresHighPrices: true),
             new Forecast("rain", "Mưa lớn", "Khách −30%, kiên nhẫn +50%", demandFactor: 0.7, patienceFactor: 1.5f),
             new Forecast("meat-price", "Nguyên liệu tăng giá", "Chi phí nguyên liệu gấp đôi", ingredientCostFactor: 2),
             new Forecast("inspector", "Thanh tra ghé quán", "Món hoàn hảo tip gấp đôi", tipFactor: 2),

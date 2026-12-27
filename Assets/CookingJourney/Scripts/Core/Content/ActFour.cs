@@ -21,7 +21,7 @@ namespace CookingJourney.Core
                 "ra chỗ rộng hơn. Bầu trời là tạm thời.\n\nChúng tôi biết ông nội của bạn. Chúng tôi biết ông ấy rất rõ."),
             Effects = new[]
             {
-                Effects.Value(10), Effects.Demand(1.2), Effects.Spots(10), Effects.GriddleSlots(24), Effects.MenuSlots(5), Effects.MachineSpeed(1.3f)
+                Effects.Value(10), Effects.Spots(10), Effects.GriddleSlots(24), Effects.MenuSlots(5), Effects.MachineSpeed(1.3f)
             },
             Ingredients = new[]
             {

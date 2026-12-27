@@ -16,10 +16,11 @@ namespace CookingJourney.Core
         private readonly Pantry pantry;
         private readonly Wallet wallet;
         private readonly Debt debt;
+        private readonly Reputation reputation;
         private readonly Random random;
 
         public DayCycle(GameContent content, Campaign campaign, UpgradeShop shop, MenuBoard menu, Pantry pantry, Wallet wallet, Debt debt,
-            Random random, int day, string forecastId)
+            Reputation reputation, Random random, int day, string forecastId, int servedYesterday)
         {
             this.content = content;
             this.campaign = campaign;
@@ -28,8 +29,10 @@ namespace CookingJourney.Core
             this.pantry = pantry;
             this.wallet = wallet;
             this.debt = debt;
+            this.reputation = reputation;
             this.random = random;
             Day = day;
+            ServedYesterday = servedYesterday;
             Forecast = content.Forecasts.FirstOrDefault(forecast => forecast.Id == forecastId) ?? content.Forecasts[0];
             pantry.Paid += cost => Ledger.RecordIngredients(cost);
         }
@@ -41,25 +44,25 @@ namespace CookingJourney.Core
         public AutoKitchen Machines { get; private set; }
         public DayLedger Ledger { get; private set; } = new DayLedger();
         public DayLedger Yesterday { get; private set; }
+        public int ServedYesterday { get; private set; }
 
         /// <summary>An accessibility option: customers wait longer.</summary>
         public float PatienceSetting { get; set; } = 1;
 
         public event Action<DayPhase> PhaseChanged;
 
-        public int ExpectedCustomers
-        {
-            get
-            {
-                if (campaign.IsEpilogue) return 1;
-                double tierDemand = menu.Tier.DemandFactor;
-                if (Forecast.IgnoresHighPrices) tierDemand = Math.Max(1, tierDemand);
-                double demand = content.BaseCustomers * shop.Stats.DemandFactor * tierDemand * Forecast.DemandFactor;
-                return Math.Max(1, (int)Math.Round(demand));
-            }
-        }
+        /// <summary>The share of people who will find today's prices too high.</summary>
+        public double WalkOutChance => reputation.WalkOutChance(menu.Tier, Forecast);
 
-        public IReadOnlyDictionary<string, int> RestockPlan => pantry.PlanRestock(menu.Selected, ExpectedCustomers);
+        /// <summary>A guess at how many will order. A fast cook gets more, and chance has its say.</summary>
+        public int ExpectedCustomers => campaign.IsEpilogue ? 1 : Math.Max(1, (int)Math.Round(Traffic * (1 - WalkOutChance)));
+
+        private double Traffic => content.BaseCustomers * shop.Stats.DemandFactor * reputation.TrafficFactor *
+            menu.Tier.DemandFactor * Forecast.DemandFactor;
+
+        /// <summary>Someone who sold more than expected yesterday will probably do so again.</summary>
+        public IReadOnlyDictionary<string, int> RestockPlan =>
+            pantry.PlanRestock(menu.Selected, Math.Max(ExpectedCustomers, ServedYesterday));
 
         public void OpenKitchen()
         {
@@ -74,6 +77,7 @@ namespace CookingJourney.Core
             Shift = new ServiceShift(plan, Ledger, random);
             Machines = new AutoKitchen(Shift, shop.Stats, Forecast.OutageSeconds, plan.DurationSeconds, UseIngredients, random);
             Shift.OrderServed += (order, sale, grade) => wallet.Earn(sale.Total);
+            if (!campaign.IsEpilogue) reputation.Follow(Shift, Ledger, FeltPrice, plan.Traffic);
             EnterPhase(DayPhase.Service);
         }
 
@@ -85,11 +89,15 @@ namespace CookingJourney.Core
             if (Shift.IsFinished) CloseDay();
         }
 
+        /// <summary>On payday even a high price feels normal.</summary>
+        private double FeltPrice => Forecast.IgnoresHighPrices ? Math.Min(1, menu.Tier.PriceFactor) : menu.Tier.PriceFactor;
+
         private void CloseDay()
         {
             PayBill();
             pantry.SpoilOvernight();
             Yesterday = Ledger;
+            ServedYesterday = Ledger.Served;
             Ledger = new DayLedger();
             Day++;
             if (!campaign.IsEpilogue) debt.Forgive(ForgivenessToday());
@@ -130,7 +138,8 @@ namespace CookingJourney.Core
         {
             DurationSeconds = content.ServiceSeconds,
             Spots = shop.Stats.Spots,
-            CustomerCount = ExpectedCustomers,
+            Traffic = Traffic,
+            WalkOutChance = WalkOutChance,
             PatienceFactor = shop.Stats.PatienceFactor * Forecast.PatienceFactor * PatienceSetting,
             TipFactor = Forecast.TipFactor,
             Menu = menu.Selected,
@@ -144,9 +153,8 @@ namespace CookingJourney.Core
         /// <summary>One old friend, one burger and all the time in the world.</summary>
         private ShiftPlan CreateEpiloguePlan() => new ShiftPlan
         {
-            DurationSeconds = 10,
+            DurationSeconds = 3,
             Spots = 1,
-            CustomerCount = 1,
             PatienceFactor = 10000,
             Menu = menu.Selected,
             RandomCustomers = new CustomerProfile[0],

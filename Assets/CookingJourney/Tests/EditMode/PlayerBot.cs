@@ -15,6 +15,9 @@ public sealed class PlayerBot
     private readonly float skill;
     private readonly bool isIdle;
 
+    /// <summary>Which notch of the price dial to use today.</summary>
+    public Func<GameSession, int> PickTier { get; set; } = session => session.Menu.TierIndex;
+
     public PlayerBot(GameSession session, float skill = 1, bool isIdle = false)
     {
         this.session = session;
@@ -27,6 +30,7 @@ public sealed class PlayerBot
         PickMenu();
         BuyUpgrades();
         PickMenu();
+        session.Menu.SetTier(PickTier(session));
         session.Pantry.TryBuy(session.Day.RestockPlan, session.Day.Forecast.IngredientCostFactor);
     }
 

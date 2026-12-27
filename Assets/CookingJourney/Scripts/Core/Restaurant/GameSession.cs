@@ -15,7 +15,9 @@ namespace CookingJourney.Core
             Shop = new UpgradeShop(Wallet, content, Campaign, save.Upgrades);
             Menu = new MenuBoard(content.Recipes, content.PriceTiers, Shop, content.BasePrice, save.Menu, save.PriceTier);
             Pantry = new Pantry(content.Ingredients, Shop, Wallet, Debt, save.Stock.ToDictionary(item => item.Id, item => item.Count));
-            Day = new DayCycle(content, Campaign, Shop, Menu, Pantry, Wallet, Debt, random, save.Day, save.Forecast);
+            Reputation = new Reputation(save.Rating);
+            Day = new DayCycle(content, Campaign, Shop, Menu, Pantry, Wallet, Debt, Reputation, random, save.Day, save.Forecast,
+                save.ServedYesterday);
             Campaign.CurrentDay = () => Day.Day;
             Records = new Records(save.TotalServed, save.TotalPerfect, save.TotalEarned);
             Day.PhaseChanged += phase =>
@@ -31,6 +33,7 @@ namespace CookingJourney.Core
         public UpgradeShop Shop { get; }
         public MenuBoard Menu { get; }
         public Pantry Pantry { get; }
+        public Reputation Reputation { get; }
         public DayCycle Day { get; }
         public Records Records { get; }
 
@@ -49,6 +52,8 @@ namespace CookingJourney.Core
             Debt = Debt.Remaining,
             Forecast = Day.Forecast.Id,
             PriceTier = Menu.TierIndex,
+            Rating = Reputation.Stars,
+            ServedYesterday = Day.ServedYesterday,
             Upgrades = Shop.OwnedIds.ToArray(),
             Menu = Menu.Selected.Select(recipe => recipe.Id).ToArray(),
             Stock = Pantry.Stock.Select(entry => new StockItem { Id = entry.Key, Count = entry.Value }).ToArray()

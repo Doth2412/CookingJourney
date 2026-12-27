@@ -9,7 +9,12 @@ namespace CookingJourney.Core
     {
         public float DurationSeconds { get; set; }
         public int Spots { get; set; }
-        public int CustomerCount { get; set; }
+
+        /// <summary>How many people would come on their own during the whole shift.</summary>
+        public double Traffic { get; set; }
+
+        /// <summary>The share of people who find the prices too high and leave.</summary>
+        public double WalkOutChance { get; set; }
         public float PatienceFactor { get; set; } = 1;
         public double TipFactor { get; set; } = 1;
         public IReadOnlyList<Recipe> Menu { get; set; }
@@ -22,19 +27,14 @@ namespace CookingJourney.Core
         public Func<Recipe, double> Appetite { get; set; } = recipe => 1;
     }
 
-    /// <summary>Runs one service: customers arrive, wait, and get served or leave.</summary>
+    /// <summary>Runs one service: customers arrive, look at the prices, wait, and get served or leave.</summary>
     public sealed class ServiceShift
     {
-        /// <summary>With fewer customers than this, the next one comes early.</summary>
-        private const int QuietCustomers = 2;
-        private const float QuietGapSeconds = 4;
-
         private readonly ShiftPlan plan;
         private readonly Random random;
         private readonly DayLedger ledger;
         private readonly CustomerOrder[] spots;
-        private readonly Queue<Arrival> arrivals;
-        private float lastArrivalSeconds;
+        private readonly CustomerFlow flow;
 
         public ServiceShift(ShiftPlan plan, DayLedger ledger, Random random)
         {
@@ -42,33 +42,28 @@ namespace CookingJourney.Core
             this.ledger = ledger;
             this.random = random;
             spots = new CustomerOrder[plan.Spots];
-            arrivals = new Queue<Arrival>(ScheduleArrivals());
+            flow = new CustomerFlow(plan, random);
         }
 
         public PerfectStreak Streak { get; } = new PerfectStreak();
         public float ElapsedSeconds { get; private set; }
         public float SecondsLeft => Math.Max(0f, plan.DurationSeconds - ElapsedSeconds);
-        public bool IsAcceptingCustomers => SecondsLeft > 0 && arrivals.Count > 0;
+        public bool IsAcceptingCustomers => flow.IsOpenAt(ElapsedSeconds);
         public bool IsFinished => !IsAcceptingCustomers && !Orders.Any();
         public IEnumerable<CustomerOrder> Orders => spots.Where(order => order != null);
-
-        /// <summary>Fast cooks get the same customers sooner, so nobody stands around waiting.</summary>
-        private bool IsNextCustomerDue => arrivals.Peek().Seconds <= ElapsedSeconds ||
-            (Orders.Count() < QuietCustomers && ElapsedSeconds - lastArrivalSeconds >= QuietGapSeconds);
 
         public event Action<CustomerOrder> OrderPlaced;
         public event Action<CustomerOrder, Sale, FoodGrade> OrderServed;
         public event Action<CustomerOrder> DishRefused;
         public event Action<CustomerOrder> CustomerLeft;
 
+        /// <summary>Someone saw the prices and left without ordering.</summary>
+        public event Action<CustomerProfile> CustomerPutOff;
+
         public void Tick(float deltaSeconds)
         {
             ElapsedSeconds += deltaSeconds;
-            while (IsAcceptingCustomers && IsNextCustomerDue)
-            {
-                lastArrivalSeconds = ElapsedSeconds;
-                AdmitGroup(arrivals.Dequeue().Customer);
-            }
+            while (flow.Next(ElapsedSeconds, Orders.Count()) is CustomerProfile customer) Welcome(customer);
 
             foreach (CustomerOrder order in Orders.ToArray())
             {
@@ -109,6 +104,22 @@ namespace CookingJourney.Core
             CustomerLeft?.Invoke(order);
         }
 
+        private void Welcome(CustomerProfile customer)
+        {
+            bool minds = !customer.FixedPrice.HasValue && random.NextDouble() < plan.WalkOutChance;
+            if (minds) PutOff(customer);
+            else AdmitGroup(customer);
+        }
+
+        private void PutOff(CustomerProfile customer)
+        {
+            for (int i = 0; i < customer.GroupSize; i++)
+            {
+                ledger.RecordPutOffCustomer();
+                CustomerPutOff?.Invoke(customer);
+            }
+        }
+
         private void AdmitGroup(CustomerProfile customer)
         {
             Recipe recipe = customer.FixedRecipeId != null ? plan.FindRecipe(customer.FixedRecipeId) : PickRecipe();
@@ -130,49 +141,6 @@ namespace CookingJourney.Core
             OrderPlaced?.Invoke(order);
         }
 
-        /// <summary>Spreads arrivals over the shift, leaving time at the end to finish the last ones.</summary>
-        private IEnumerable<Arrival> ScheduleArrivals()
-        {
-            const float firstArrival = 2f;
-            const float lastArrivalShare = 0.92f;
-            const float jitter = 0.35f;
-
-            List<CustomerProfile> customers = plan.Regulars.ToList();
-            while (customers.Sum(customer => customer.GroupSize) < plan.CustomerCount) customers.Insert(random.Next(customers.Count + 1), PickRandomCustomer());
-
-            float gap = (plan.DurationSeconds * lastArrivalShare - firstArrival) / customers.Count;
-            return customers.Select((customer, index) =>
-            {
-                float offset = index == 0 ? 0 : ((float)random.NextDouble() - 0.5f) * 2 * jitter;
-                return new Arrival(firstArrival + (index + offset) * gap, customer);
-            }).ToArray();
-        }
-
-        private CustomerProfile PickRandomCustomer() => Pick(plan.RandomCustomers, customer => customer.SpawnWeight);
-
-        private Recipe PickRecipe() => Pick(plan.Menu, plan.Appetite);
-
-        private T Pick<T>(IReadOnlyList<T> options, Func<T, double> weightOf)
-        {
-            double roll = random.NextDouble() * options.Sum(weightOf);
-            foreach (T option in options)
-            {
-                roll -= weightOf(option);
-                if (roll <= 0) return option;
-            }
-            return options[options.Count - 1];
-        }
-
-        private readonly struct Arrival
-        {
-            public float Seconds { get; }
-            public CustomerProfile Customer { get; }
-
-            public Arrival(float seconds, CustomerProfile customer)
-            {
-                Seconds = seconds;
-                Customer = customer;
-            }
-        }
+        private Recipe PickRecipe() => random.Pick(plan.Menu, plan.Appetite);
     }
 }

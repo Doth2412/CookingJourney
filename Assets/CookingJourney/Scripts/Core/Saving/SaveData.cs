@@ -21,6 +21,10 @@ namespace CookingJourney.Core
         public double Debt;
         public string Forecast;
         public int PriceTier;
+
+        /// <summary>The stars of the restaurant. Zero in saves from before there were stars.</summary>
+        public double Rating;
+        public int ServedYesterday;
         public int Act;
         public int ActStartDay;
         public int EndlessLevel;
